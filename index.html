@@ -784,7 +784,7 @@ function vAgenda(){
   const week=Array.from({length:7},(_,i)=>{const f=masDias(L,i);const n=citasDe(f).filter(c=>c.tipo!=="bloqueo"&&activa(c)).length;const [y,m,d]=f.split("-").map(Number);
     return`<button class="wd ${f===hoy()?"today":""}" data-act="ag-dia" data-f="${f}" aria-pressed="${f===S.agDia}"><small>${new Date(y,m-1,d).toLocaleDateString("es-CL",{weekday:"short"})}</small><b>${d}</b><i>${n?n+" cita"+(n>1?"s":""):"&nbsp;"}</i></button>`}).join("");
   const filas=(H.b-H.a)/PASO;
-  const lane={},nl={},maxL={};pros.forEach(p=>{const L=dia.filter(c=>c.profId===p.id).sort((a,b)=>toMin(a.hora)-toMin(b.hora));let grp=[],ends=[],fin=-1;
+  const lane={},nl={},maxL={};pros.forEach(p=>{const L=dia.filter(c=>c.profId===p.id&&c.estado!=="cancelada").sort((a,b)=>toMin(a.hora)-toMin(b.hora));let grp=[],ends=[],fin=-1;
     const cerrar=()=>{const n=ends.length||1;grp.forEach(c=>nl[c.id]=n);maxL[p.id]=Math.max(maxL[p.id]||1,n);grp=[];ends=[]};
     L.forEach(c=>{const a=toMin(c.hora),b=a+(Number(c.dur)||PASO);if(a>=fin)cerrar();let k=ends.findIndex(e=>e<=a);if(k<0){k=ends.length;ends.push(0)}ends[k]=b;lane[c.id]=k;grp.push(c);fin=Math.max(fin,b)});cerrar()});
   const cols=`56px ${pros.map(p=>`minmax(${170*Math.min(3,maxL[p.id]||1)}px,${maxL[p.id]||1}fr)`).join(" ")}`;const SUB=5,ROWU=9,K=PASO/SUB;
@@ -794,14 +794,14 @@ function vAgenda(){
     if(hh)g+=`<div class="tl ${S.agDia===hoy()&&nowMin>=m&&nowMin<m+30?"now":""}" style="grid-row:${row}/span ${K};grid-column:1">${fromMin(m)}</div>`;
     pros.forEach((p,i)=>{const hp=horPro(p,S.agDia);const out=!hp||m<hp.a||m>=hp.b;g+=`<button class="cell ${hh?"h":""} ${out?"fuera":""}" style="grid-row:${row}/span ${K};grid-column:${i+2}" data-act="ag-nueva" data-pro="${esc(p.id)}" data-hora="${fromMin(m)}" data-fuera="${out?1:""}" aria-label="${out?"Fuera de horario":"Nueva cita"} ${esc(p.nombre)} ${fromMin(m)}"></button>`})}
   
-  dia.forEach(c=>{const i=pros.findIndex(p=>p.id===c.profId);if(i<0)return;
+  dia.filter(c=>c.estado!=="cancelada").forEach(c=>{const i=pros.findIndex(p=>p.id===c.profId);if(i<0)return;
     const st=Math.max(0,Math.round((toMin(c.hora)-H.a)/SUB)),span=Math.max(2,Math.round((Number(c.dur)||PASO)/SUB));
     const ch=activa(c)&&choques(c,dia).length;
     const n=nl[c.id]||1,ln=n>1?" lado":"",pos=n>1?`;justify-self:start;width:calc(100% / ${n} - 4px);margin-left:calc(${lane[c.id]||0} * 100% / ${n} + 2px);margin-right:0`:"";
     const sv=esc((c.servicios||[]).map(x=>x.nombre).join(", ")),est=c.estado==="confirmada"?"✓":c.estado==="llego"?"Llegó":c.estado==="atendida"?"✔ Atendida":c.estado==="noasistio"?"No asistió":"";
     g+=`<button class="cita ${c.tipo==="bloqueo"?"bloqueo":esc(c.estado)} ${ch?"choque":""}${ln} ${span<=4?"uno":""}" style="--pc:${colorPro(c.profId)};grid-row:${st+2}/span ${span};grid-column:${i+2}${pos}" data-act="ag-abrir" data-id="${esc(c.id)}" title="${esc(c.hora)} ${esc(c.clientaNombre||c.motivo||"")} · ${sv} · ${esc(estTxt(c.estado)[1])}">
       ${c.tipo!=="bloqueo"&&est&&span>K?`<i class="est">${est}</i>`:""}<b>${esc(c.hora)} ${c.tipo==="bloqueo"?esc(c.motivo||"Bloqueado"):esc(c.clientaNombre||"Sin nombre")}</b>
-      ${c.tipo==="bloqueo"?"":`<span>${sv}</span>${span>=3*K?`<span>${esc(estTxt(c.estado)[1])}</span>`:""}`}</button>`});
+      ${c.tipo==="bloqueo"?"":`<span>${sv}</span>${c.gc?`<span style="font-weight:700">🎁 Gift card: ${esc(c.gc.descripcion||c.gc.id)}</span>`:""}${span>=3*K?`<span>${esc(estTxt(c.estado)[1])}</span>`:""}`}</button>`});
   const act=dia.filter(c=>c.tipo!=="bloqueo"&&activa(c));
   const valor=act.reduce((a,c)=>a+(Number(c.precio)||0),0);
   const man=S.citasMan.filter(c=>c.tipo!=="bloqueo"&&(c.estado==="reservada"||c.estado==="confirmada"));
@@ -828,7 +828,7 @@ function vAgenda(){
 
 /* --- Formulario de cita --- */
 function nuevaForm(o){o=Object.fromEntries(Object.entries(o||{}).filter(([k,v])=>v!==undefined));const pros=S.pros.filter(p=>p.activo!==false);
-  S.form=Object.assign({id:null,tipo:"cita",pro:pros.length===1?pros[0].id:null,fecha:S.agDia<hoy()?hoy():S.agDia,hora:"",dur:60,durManual:false,items:[],cliId:null,cliQ:"",cliNom:"",cliTel:"",origen:"presencial",nota:"",hasta:"",motivo:"",forzar:false},o||{});S.det=null;render()}
+  S.form=Object.assign({id:null,tipo:"cita",pro:pros.length===1?pros[0].id:null,fecha:S.agDia<hoy()?hoy():S.agDia,hora:"",dur:60,durManual:false,items:[],cliId:null,cliQ:"",cliNom:"",cliTel:"",origen:"presencial",nota:"",gc:"",hasta:"",motivo:"",forzar:false},o||{});S.det=null;render()}
 function formCita(){const F=S.form,pro=S.pros.find(p=>p.id===F.pro);
   const items=F.items.map(id=>S.servs.find(s=>s.id===id)).filter(Boolean);
   const dur=F.tipo==="bloqueo"?Math.max(PASO,toMin(F.hasta)-toMin(F.hora)):(F.durManual?int(F.dur):(items.reduce((a,s)=>a+durDe(s,F.pro),0)||60));
@@ -865,6 +865,7 @@ function vForm(){const {F,pro,items,dur,precio,cli}=formCita();const pros=S.pros
     ${F.tipo==="cita"?`<label for="f-origen">Cómo reservó<select id="f-origen">${ORIGENES.map(([k,l])=>`<option value="${k}" ${F.origen===k?"selected":""}>${l}</option>`).join("")}</select></label>`:""}
   </div>
   ${F.tipo==="cita"?`<label for="f-nota">Nota<input id="f-nota" value="${esc(F.nota)}" placeholder="Ej. viene con su hija, prefiere tonos nude"></label>`:""}
+  ${F.tipo==="cita"&&!S.myPro?`<label for="f-gcc">Paga con gift card (código, opcional)<input id="f-gcc" class="m" value="${esc(F.gc||"")}" placeholder="Ej. NUA-7K2P" style="text-transform:uppercase"></label>`:""}
   ${ch.length?`<div class="note risk"><b>Tope de horario con ${esc(pro?pro.nombre:"la profesional")}</b><span>Esta cita va de ${esc(F.hora)} a ${esc(fromMin(toMin(F.hora)+dur))} (${dur} min) y choca con: ${ch.map(c=>`${esc(c.hora)} ${esc(c.tipo==="bloqueo"?(c.motivo||"Bloqueo"):c.clientaNombre)}`).join(", ")}.</span>${F.forzar?"":`<span><button class="mini" data-act="f-forzar">Agendar igual</button></span>`}</div>`:""}
   ${F.tipo==="cita"&&pro&&F.hora&&(()=>{const hp=horPro(pro,F.fecha);return !hp||toMin(F.hora)<hp.a||toMin(F.hora)+dur>hp.b})()?`<div class="note warn">${esc(pro.nombre)} no atiende a esa hora según su horario. Puedes agendar igual si lo conversaron.</div>`:""}
   ${fuera?`<div class="note warn">Termina después del cierre (${esc(S.cfg.cierra||"20:00")}).</div>`:""}
@@ -884,6 +885,10 @@ async function guardarCita(){if(S.form)S.form.err="";const {F,pro,items,dur,prec
   if(ch.length&&!F.forzar&&F.fecha>=lunesDe(S.agDia)&&F.fecha<=masDias(lunesDe(S.agDia),6)){return errForm("Hay un tope de horario con otra cita. Revisa o toca “Agendar igual”.")}
   if(!F.id&&F.fecha<hoy()&&!F.pasadaOk)return errForm("La fecha "+fechaCorta(F.fecha)+" ya pasó. Si es correcta, toca “Sí, es esa fecha”; si no, cámbiala arriba.","pasada");
   const now=new Date().toISOString();
+  let gcInfo=null;const gcCode=String(F.gc||"").trim().toUpperCase();
+  if(F.tipo==="cita"&&gcCode){try{const g=await S.db.doc("giftcards/"+gcCode).get();if(!g.exists)return errForm("No existe una gift card con el código "+gcCode);const gd=g.data();
+    if(gd.estado==="anulada")return errForm("La gift card "+gcCode+" está anulada");if(!(Number(gd.saldo)>0))return errForm("La gift card "+gcCode+" no tiene saldo");
+    gcInfo={id:gcCode,descripcion:gd.descripcion||"",saldo:Number(gd.saldo)||0,para:gd.para||""}}catch(e){return errForm("No se pudo revisar la gift card")}}
   try{
     let cId=cli?cli.id:null,cNom=cli?cli.nombre:"",cTel=cli?(cli.telefono||""):"";
     if(F.tipo==="cita"&&!cli){cNom=F.cliNom.trim();cTel=F.cliTel.trim();
@@ -891,7 +896,7 @@ async function guardarCita(){if(S.form)S.form.err="";const {F,pro,items,dur,prec
       if(dup)cId=dup.id;else{const cd={nombre:cNom,telefono:cTel,creado:now,origen:F.origen};const r=await S.db.collection("clientas").add(cd);cId=r.id;cliIdx(cId,cd)}}
     const doc=F.tipo==="bloqueo"?{tipo:"bloqueo",fecha:F.fecha,hora:F.hora,dur,profId:pro.id,profNombre:pro.nombre,motivo:F.motivo.trim(),estado:"reservada",modificado:now}
       :{tipo:"cita",fecha:F.fecha,hora:F.hora,dur,profId:pro.id,profNombre:pro.nombre,clientaId:cId,clientaNombre:cNom,telefono:cTel,
-        servicios:items.map(s=>({id:s.id,nombre:s.nombre,precio:Number(s.precio)||0,dur:durDe(s,F.pro)})),precio,origen:F.origen,nota:F.nota.trim(),modificado:now};
+        servicios:items.map(s=>({id:s.id,nombre:s.nombre,precio:Number(s.precio)||0,dur:durDe(s,F.pro)})),precio,origen:F.origen,nota:F.nota.trim(),gc:gcInfo,modificado:now};
     if(F.id){const ant=citaPorId(F.id);await S.db.doc("citas/"+F.id).update(doc);toast("Cita actualizada");if(ant&&(ant.fecha!==doc.fecha||ant.hora!==doc.hora||ant.profId!==doc.profId)){const nv=Object.assign({},ant,doc);avisoClienta(nv,"modificada");if(ant.profId!==nv.profId){avisoPro(ant,"reasignada");avisoPro(nv,"agendada")}else avisoPro(nv,"modificada",fechaCorta(ant.fecha)+" "+ant.hora)}}
     else{doc.estado="reservada";doc.creado=now;const ref=await S.db.collection("citas").add(doc);avisoClienta(doc,"agendada");avisoPro(doc,"agendada");if(F.solId){try{await S.db.doc("solicitudes/"+F.solId).update({estado:"agendada",citaId:ref.id,modificado:now})}catch(e){console.warn(e)}}toast(F.tipo==="bloqueo"?"Horario bloqueado":`Agendada: ${cNom}, ${fechaCorta(F.fecha)} ${F.hora}`)}
     if(F.fecha!==S.agDia){S.agDia=F.fecha;subAgenda()}
@@ -1022,7 +1027,7 @@ function vDet(){const c=citaPorId(S.det);if(!c){S.det=null;return""}
     <dl class="kv"><dt>Profesional</dt><dd>${esc(c.profNombre)}</dd><dt>Fecha</dt><dd>${esc(fechaLarga(c.fecha))}</dd><dt>Horario</dt><dd class="num">${esc(c.hora)} – ${fromMin(toMin(c.hora)+(Number(c.dur)||0))}</dd><dt>Motivo</dt><dd>${esc(c.motivo||"—")}</dd></dl>
     <div class="row-btns"><button class="btn sec" data-act="c-editar" data-id="${esc(c.id)}">Editar</button><button class="btn sec" data-act="c-borrar" data-id="${esc(c.id)}">Quitar bloqueo</button></div>`;
   return`<div class="sheet-top"><div><h3>${esc(c.clientaNombre||"Clienta")}</h3><p class="muted">${esc(fechaLarga(c.fecha))}, ${esc(c.hora)} – ${fromMin(toMin(c.hora)+(Number(c.dur)||0))}</p></div><button class="x" data-act="sheet-close" aria-label="Cerrar">×</button></div>
-  <dl class="kv"><dt>Profesional</dt><dd>${esc(c.profNombre)}</dd><dt>Servicios</dt><dd>${esc((c.servicios||[]).map(s=>s.nombre).join(", "))}</dd><dt>Valor de lista</dt><dd class="num">${clp(c.precio)}</dd>
+  <dl class="kv"><dt>Profesional</dt><dd>${esc(c.profNombre)}</dd><dt>Servicios</dt><dd>${esc((c.servicios||[]).map(s=>s.nombre).join(", "))}</dd><dt>Valor de lista</dt><dd class="num">${clp(c.precio)}</dd>${c.gc?`<dt>Gift card</dt><dd><b>🎁 ${esc(c.gc.descripcion||"")}</b> · código ${esc(c.gc.id)} · saldo ${clp(c.gc.saldo)} al agendar. Al cobrar, elegir "Gift card".</dd>`:""}
   <dt>WhatsApp</dt><dd class="num">${esc(c.telefono||"—")}</dd><dt>Reservó por</dt><dd>${esc((ORIGENES.find(o=>o[0]===c.origen)||["","—"])[1])}</dd>${c.nota?`<dt>Nota</dt><dd>${esc(c.nota)}</dd>`:""}
   ${cli&&cli.notas?`<dt>Ficha</dt><dd>${esc(cli.notas)}</dd>`:""}
   <dt>Estado</dt><dd><span class="pill ${e[2]}">${esc(e[1])}</span>${c.registroId?` <span class="muted" style="font-size:13px">cobrada ${clp(c.venta)}</span>`:""}</dd></dl>
@@ -1035,7 +1040,7 @@ function vDet(){const c=citaPorId(S.det);if(!c){S.det=null;return""}
   <div class="row-btns">${c.registroId?"":`<button class="btn" data-act="c-cobrar" data-id="${esc(c.id)}">Cobrar en caja</button>`}<button class="btn sec" data-act="c-editar" data-id="${esc(c.id)}">Editar o mover</button>${c.clientaId&&!S.myPro?`<button class="btn sec" data-act="cli-abrir" data-id="${esc(c.clientaId)}">Ver ficha</button>`:""}</div>`}
 function vSheet(){if(!S.form&&!S.det)return"";return`<div class="sheet-bg" data-act="sheet-bg"><div class="sheet" role="dialog" aria-modal="true">${S.form?vForm():vDet()}</div></div>`}
 function cobrarCita(c){const items={};(c.servicios||[]).forEach(s=>{if(S.servs.find(x=>x.id===s.id))items[s.id]=(items[s.id]||0)+1});
-  S.sel={pro:c.profId,items,cobrado:null,manual:false,propina:"",medio:"tarjeta",op:"",nota:"",citaId:c.id,clientaId:c.clientaId||"",clientaNombre:c.clientaNombre||""};
+  S.sel={pro:c.profId,items,cobrado:null,manual:false,propina:"",medio:c.gc?"giftcard":"tarjeta",gc:c.gc?c.gc.id:"",op:"",nota:"",citaId:c.id,clientaId:c.clientaId||"",clientaNombre:c.clientaNombre||""};
   S.det=null;S.tab="registrar";render();window.scrollTo(0,0)}
 
 /* ---------- Clientas ---------- */
@@ -1101,7 +1106,7 @@ document.addEventListener("click",async ev=>{
   if(a==="c-wsp"){const c=citaPorId(id);if(c)await enviarWsp(c,b.dataset.k);return}
   if(a==="c-cobrar"){const c=citaPorId(id);if(c)cobrarCita(c);return}
   if(a==="c-editar"){const c=citaPorId(id);if(!c)return;
-    nuevaForm({id:c.id,tipo:c.tipo||"cita",pro:c.profId,fecha:c.fecha,hora:c.hora,dur:c.dur,durManual:true,items:(c.servicios||[]).map(x=>x.id).filter(x=>S.servs.find(s=>s.id===x)),cliId:c.clientaId||null,cliNom:c.clientaNombre||"",cliTel:c.telefono||"",origen:c.origen||"presencial",nota:c.nota||"",motivo:c.motivo||"",hasta:fromMin(toMin(c.hora)+(Number(c.dur)||0))});return}
+    nuevaForm({id:c.id,tipo:c.tipo||"cita",pro:c.profId,fecha:c.fecha,hora:c.hora,dur:c.dur,durManual:true,items:(c.servicios||[]).map(x=>x.id).filter(x=>S.servs.find(s=>s.id===x)),cliId:c.clientaId||null,cliNom:c.clientaNombre||"",cliTel:c.telefono||"",origen:c.origen||"presencial",nota:c.nota||"",gc:(c.gc&&c.gc.id)||"",motivo:c.motivo||"",hasta:fromMin(toMin(c.hora)+(Number(c.dur)||0))});return}
   if(a==="c-borrar"){await S.db.doc("citas/"+id).delete();S.det=null;toast("Bloqueo quitado");render();return}
   /* clientas */
   if(a==="cli-abrir")return abrirClienta(id);
@@ -1205,6 +1210,7 @@ document.addEventListener("input",ev=>{
     if(t.id==="f-cli-nom"){F.cliNom=t.value;return}
     if(t.id==="f-cli-tel"){F.cliTel=t.value;return}
     if(t.id==="f-nota"){F.nota=t.value;return}
+    if(t.id==="f-gcc"){F.gc=t.value;return}
     if(t.id==="f-motivo"){F.motivo=t.value;return}
     if(t.id==="f-dur"){F.dur=t.value;F.durManual=true;return}
   }
