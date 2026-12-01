@@ -439,7 +439,7 @@ function resumen(regs){
   const t={n:ok.length,venta:0,prop:0,neto:0,iva:0,com:0,porMedio:{tarjeta:{n:0,v:0,p:0},efectivo:{n:0,v:0,p:0},transferencia:{n:0,v:0,p:0}},porPro:{}};
   ok.forEach(r=>{const c=calc(r.venta,r.comisionPct,r.base,r.medio);t.venta+=r.venta;t.prop+=r.propina||0;t.neto+=c.neto;t.iva+=c.iva;t.com+=c.com;
     const m=t.porMedio[r.medio]||(t.porMedio[r.medio]={n:0,v:0,p:0});const op=String(r.operacion||"").trim();if(!m.ops)m.ops=new Set();if(op){if(!m.ops.has(op)){m.ops.add(op);m.n++}}else m.n++;m.v+=r.venta;m.p+=r.propina||0;
-    const k=r.profId;const pp=t.porPro[k]||(t.porPro[k]={nombre:r.profNombre,modelo:r.modelo,n:0,venta:0,neto:0,iva:0,com:0,prop:0});
+    const k=r.profId;const pp=t.porPro[k]||(t.porPro[k]={id:k,nombre:r.profNombre,modelo:r.modelo,n:0,venta:0,neto:0,iva:0,com:0,prop:0});
     pp.n++;pp.venta+=r.venta;pp.neto+=c.neto;pp.iva+=c.iva;pp.com+=c.com;pp.prop+=r.propina||0});
   return t;
 }
@@ -594,9 +594,9 @@ function vLiq(){
     const ids=Object.keys(L.rows.porPro);if(L.pro&&!ids.includes(L.pro))L.pro="";
     const tabs=rows.length?`<div class="chips"><button class="chip" style="font-size:14px;padding:10px 14px;min-height:44px" data-act="liq-pro" data-id="" aria-pressed="${!L.pro}">Todas</button>${ids.map(k=>`<button class="chip" style="font-size:14px;padding:10px 14px;min-height:44px" data-act="liq-pro" data-id="${esc(k)}" aria-pressed="${L.pro===k}">${esc(L.rows.porPro[k].nombre)}</button>`).join("")}</div>`:"";
     if(rows.length&&L.pro)body=tabs+liqPro(L,L.pro);else
-    body=rows.length?tabs+`<div class="tbl"><table><thead><tr><th>Profesional</th><th>Modelo</th><th class="n">Servicios</th><th class="n">Venta con IVA</th><th class="n">IVA</th><th class="n">Venta sin IVA</th><th class="n">Comisión</th><th class="n">Propinas</th><th class="n">Total a pagar</th><th class="n">Queda al salón</th></tr></thead><tbody>
-    ${rows.map(p=>`<tr><td>${esc(p.nombre)}</td><td>${esc(MODELOS[p.modelo]||"—")}</td><td class="n">${p.n}</td><td class="n">${clp(p.venta)}</td><td class="n">${clp(p.iva)}</td><td class="n">${clp(p.neto)}</td><td class="n">${clp(p.com)}</td><td class="n">${clp(p.prop)}</td><td class="n"><b>${clp(p.com+p.prop)}</b></td><td class="n">${clp(p.neto-p.com)}</td></tr>`).join("")}
-    <tr class="tot"><td>Total</td><td></td><td class="n">${T.n}</td><td class="n">${clp(T.venta)}</td><td class="n">${clp(T.iva)}</td><td class="n">${clp(T.neto)}</td><td class="n">${clp(T.com)}</td><td class="n">${clp(T.prop)}</td><td class="n">${clp(T.com+T.prop)}</td><td class="n">${clp(T.neto-T.com)}</td></tr>
+    body=rows.length?tabs+`<div class="tbl"><table><thead><tr><th>Profesional</th><th>Modelo</th><th class="n">Servicios</th><th class="n">Venta total</th><th class="n">Comisión 50%</th><th class="n">Retención 15,25%</th><th class="n">Propinas</th><th class="n">Total a transferir</th>${S.myPro?"":`<th class="n">Queda al salón (sin IVA)</th>`}</tr></thead><tbody>
+    ${rows.map(p=>{const rt=liqRet(p);return`<tr><td>${esc(p.nombre)}</td><td>${esc(MODELOS[p.modelo]||"—")}</td><td class="n">${p.n}</td><td class="n">${clp(p.venta)}</td><td class="n">${clp(p.com)}</td><td class="n">${rt?"−"+clp(rt):"—"}</td><td class="n">${clp(p.prop)}</td><td class="n"><b>${clp(p.com-rt+p.prop)}</b></td>${S.myPro?"":`<td class="n">${clp(p.neto-p.com)}</td>`}</tr>`}).join("")}
+    <tr class="tot"><td>Total</td><td></td><td class="n">${T.n}</td><td class="n">${clp(T.venta)}</td><td class="n">${clp(T.com)}</td><td class="n">${(()=>{const r=rows.reduce((x,p)=>x+liqRet(p),0);return r?"−"+clp(r):"—"})()}</td><td class="n">${clp(T.prop)}</td><td class="n">${clp(T.com-rows.reduce((x,p)=>x+liqRet(p),0)+T.prop)}</td>${S.myPro?"":`<td class="n">${clp(T.neto-T.com)}</td>`}</tr>
     </tbody></table></div>
     <div class="note info"><b>Para pagar</b><span>La comisión se calcula sobre el total cobrado por el servicio, sin la propina, con el porcentaje que tenía cada profesional el día del servicio. Las propinas se entregan completas, a más tardar 7 días hábiles después de recibidas. Los servicios anulados no se cuentan. En contrato de trabajo, la comisión se agrega a la liquidación de sueldo; en honorarios, se retiene 15,25% de impuesto, que el salón paga al SII a tu nombre y que se te reconoce en tu declaración de renta de abril.</span></div>
     ${S.dl?`<div class="row-btns"><button class="btn" data-act="csv-liq">Descargar liquidación (planilla)</button><button class="btn sec" data-act="csv-det">Descargar detalle de servicios (planilla)</button></div>`:""}`
@@ -611,6 +611,7 @@ function vLiq(){
 }
 
 const RET=0.1525;
+function liqRet(p){const pf=S.pros.find(x=>x.id===p.id)||{};const m=pf.modelo||p.modelo;return m==="honorarios"?Math.round(p.com*RET):0}
 function liqPro(L,id){
   const p=L.rows.porPro[id];const regs=(L.regs||[]).filter(r=>r.profId===id&&r.estado!=="anulado").sort((a,b)=>(a.fecha+a.hora).localeCompare(b.fecha+b.hora));
   const pf=S.pros.find(x=>x.id===id)||{};const mod=pf.modelo||p.modelo;
@@ -618,14 +619,14 @@ function liqPro(L,id){
   const hon=mod==="honorarios";const ret=hon?Math.round(p.com*RET):0;const liq=p.com-ret;
   return `<div class="kpis">
     <div class="kpi"><span>Servicios</span><b>${p.n}</b></div>
-    <div class="kpi"><span>Venta con IVA</span><b>${clp(p.venta)}</b></div>
+    <div class="kpi"><span>Venta total</span><b>${clp(p.venta)}</b></div>
     <div class="kpi"><span>Comisión (${hon?"monto de la boleta":"bruta"})</span><b>${clp(p.com)}</b></div>
     <div class="kpi"><span>Retención 15,25%</span><b>${hon?"−"+clp(ret):"—"}</b></div>
     <div class="kpi"><span>Propinas</span><b>${clp(p.prop)}</b></div>
     <div class="kpi"><span>Total a transferir</span><b>${clp(liq+p.prop)}</b></div></div>
   ${hon?`<div class="note info"><b>Boleta de honorarios de ${esc(p.nombre)}</b><span>Monto bruto ${clp(p.com)} a nombre de LUZIA SpA, con retención. El salón le paga ${clp(liq)} de comisión más ${clp(p.prop)} de propinas, y entera ${clp(ret)} de retención en el F29 del mes del pago.</span></div>`
     :`<div class="note warn"><b>${esc(p.nombre)} no tiene modelo definido</b><span>No se calcula retención. Define su forma de trabajo antes de pagarle.</span></div>`}
-  <div class="tbl"><table><thead><tr><th>Fecha</th><th>Hora</th><th>Servicio</th><th>Medio</th><th class="n">Venta con IVA</th><th class="n">Comisión</th><th class="n">Propina</th></tr></thead><tbody>
+  <div class="tbl"><table><thead><tr><th>Fecha</th><th>Hora</th><th>Servicio</th><th>Medio</th><th class="n">Venta total</th><th class="n">Comisión</th><th class="n">Propina</th></tr></thead><tbody>
   ${regs.map(r=>{const c=calc(r.venta,r.comisionPct,r.base,r.medio);return`<tr><td class="num">${esc(r.fecha)}</td><td class="num">${esc(r.hora)}</td><td>${esc((r.servicios||[]).map(s=>(s.cantidad>1?s.cantidad+"× ":"")+s.nombre).join(", "))}</td><td>${esc(medioTxt(r.medio))}</td><td class="n">${clp(r.venta)}</td><td class="n">${clp(c.com)}</td><td class="n">${clp(r.propina||0)}</td></tr>`}).join("")}
   <tr class="tot"><td colspan="4">Total</td><td class="n">${clp(p.venta)}</td><td class="n">${clp(p.com)}</td><td class="n">${clp(p.prop)}</td></tr></tbody></table></div>
   ${S.dl&&window.XLSX?`<div class="row-btns"><button class="btn" data-act="liq-pro-xlsx" data-id="${esc(id)}">Descargar liquidación de ${esc(p.nombre)} (Excel)</button></div>`:""}`;
@@ -662,7 +663,7 @@ async function reciboTrans(id){const L=S.liq;const p=L.rows&&L.rows.porPro[id];i
 async function liqProXlsx(id){const L=S.liq;const p=L.rows&&L.rows.porPro[id];if(!p)return;
   const regs=(L.regs||[]).filter(r=>r.profId===id&&r.estado!=="anulado").sort((a,b)=>(a.fecha+a.hora).localeCompare(b.fecha+b.hora));
   const hon=p.modelo==="honorarios";const ret=hon?Math.round(p.com*RET):0;
-  const aoa=[["Liquidación "+p.nombre,"",L.desde+" a "+L.hasta],[],["Fecha","Hora","Servicio","Medio","Venta con IVA","Comisión","Propina"],
+  const aoa=[["Liquidación "+p.nombre,"",L.desde+" a "+L.hasta],[],["Fecha","Hora","Servicio","Medio","Venta total","Comisión","Propina"],
     ...regs.map(r=>{const c=calc(r.venta,r.comisionPct,r.base,r.medio);return[r.fecha,r.hora,(r.servicios||[]).map(s=>(s.cantidad>1?s.cantidad+"x ":"")+s.nombre).join(" + "),medioTxt(r.medio),r.venta,c.com,r.propina||0]}),
     ["Total","","","",p.venta,p.com,p.prop],[],
     ["Comisión (monto de la boleta)","","","","",p.com],["Retención 15,25%","","","","",hon?-ret:0],["Comisión líquida","","","","",p.com-ret],["Propinas","","","","",p.prop],["Total a transferir","","","","",p.com-ret+p.prop]];
@@ -1418,8 +1419,8 @@ async function liquidar(){
 function csv(rows){return"﻿"+rows.map(r=>r.map(v=>{const s=String(v==null?"":v);return/[;"\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s}).join(";")).join("\r\n")}
 async function save(name,data){try{await S.dl.save({filename:name,data});}catch(e){if(e&&e.code!=="declined")toast("No se pudo descargar")}}
 function csvLiq(){const L=S.liq;if(!L.rows)return;
-  const rows=[["Desde","Hasta","Profesional","Modelo","Servicios","Venta con IVA","IVA","Venta sin IVA","Comisión","Propinas","Total a pagar","Queda al salón"]];
-  Object.values(L.rows.porPro).forEach(p=>rows.push([L.desde,L.hasta,p.nombre,MODELOS[p.modelo]||"",p.n,p.venta,p.iva,p.neto,p.com,p.prop,p.com+p.prop,p.neto-p.com]));
+  const rows=[["Desde","Hasta","Profesional","Modelo","Servicios","Venta total","Comisión","Propinas","Total a pagar","Queda al salón (sin IVA)"]];
+  Object.values(L.rows.porPro).forEach(p=>rows.push([L.desde,L.hasta,p.nombre,MODELOS[p.modelo]||"",p.n,p.venta,p.com,p.prop,p.com+p.prop,p.neto-p.com]));
   save(`Liquidacion Nua ${L.desde} a ${L.hasta}.csv`,csv(rows));}
 function csvDet(){const L=S.liq;if(!L.regs)return;
   const rows=[["Fecha","Hora","Profesional","Modelo","Servicios","Precio lista","Venta con IVA","IVA","Venta sin IVA","% comisión","Base","Comisión","Propina","Medio","N° operación","Estado","Nota","Id registro"]];
