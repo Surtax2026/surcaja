@@ -5,6 +5,8 @@
   var cfg = window.SURCAJA_FIREBASE;
   firebase.initializeApp(cfg);
   var auth = firebase.auth(), fs = firebase.firestore();
+  /* Redes móviles o con proxy: detecta solo si conviene "long polling" para no quedarse pegado conectando */
+  try { fs.settings({ experimentalAutoDetectLongPolling: true, merge: true }); } catch (e) {}
   try { fs.enablePersistence({ synchronizeTabs: true }).catch(function(){}); } catch (e) {}
   var perfil = null, listo, resolver;
   listo = new Promise(function(r){ resolver = r; });

@@ -260,6 +260,12 @@ async function init(){
   db.collection("servicios").onSnapshot(q=>{S.servs=q.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>catOrd(a.categoria)-catOrd(b.categoria)||String(a.categoria||"").localeCompare(String(b.categoria||""),"es")||String(a.nombre).localeCompare(String(b.nombre),"es"));render()},err);
   db.doc("config/general").onSnapshot(s=>{S.cfg=Object.assign({base:"neto"},s.exists?s.data():{});render()},err);
   if(!S.myPro)subClientas(db);
+  S.t0=Date.now();setTimeout(()=>{if(S.ready)return;const app=$("#app");if(!app)return;
+    app.innerHTML=`<div class="empty"><strong>La conexión está lenta</strong><span>SurCaja sigue intentando conectarse. Si no carga, prueba estas opciones:</span>
+    <div class="row-btns" style="justify-content:center;margin-top:10px"><button class="btn" id="ld-re">Volver a intentar</button><button class="btn sec" id="ld-cache">Limpiar memoria y entrar</button></div>
+    <span class="muted" style="font-size:13px">"Limpiar memoria" no borra ningún registro: solo vuelve a descargar los datos.</span></div>`;
+    $("#ld-re").onclick=()=>location.reload();
+    $("#ld-cache").onclick=async()=>{try{await firebase.firestore().terminate();await firebase.firestore().clearPersistence()}catch(e){}location.reload()};},12000);
   try{(S.myPro?db.collection("firmas").where("profId","==",S.myPro).where("estado","==","enviado"):S.admin?db.collection("firmas").where("estado","==","firmado_pro"):null)?.onSnapshot(q=>{S.firmasPend=q.docs.length;render()},()=>{})}catch(e){}
   if(!S.myPro)db.collection("solicitudes").where("estado","in",["nueva","procesando"]).onSnapshot(q=>{const all=q.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>String(a.fecha+a.hora).localeCompare(String(b.fecha+b.hora)));S.sols=all.filter(x=>x.estado==="nueva");render();autoAgendar(all)},e=>console.warn(e));
   subDia();subAgenda();
