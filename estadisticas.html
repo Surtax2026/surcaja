@@ -78,6 +78,46 @@ function tot(L){const ops=new Set();let tickets=0;L.forEach(r=>{const op=String(
   return{venta,prop,com,tickets,svc,ticket:tickets?venta/tickets:0}}
 function delta(a,b){if(!b||S.prevPocos)return"";const d=Math.round((a-b)*100/b);return`<i class="${d>=0?"up":"dn"}">${d>=0?"▲":"▼"} ${Math.abs(d)}% vs período anterior</i>`}
 function barras(rows,max,fmt){return rows.map(([lbl,v,extra])=>`<tr><td>${esc(lbl)}</td><td style="width:45%"><div class="barc"><div class="bar" style="width:${max?Math.max(2,v*100/max):0}%"></div></div></td><td class="n">${fmt(v)}</td>${extra!=null?`<td class="n">${extra}</td>`:""}</tr>`).join("")}
+
+const MESD=s=>{const [y,m]=s.split("-").map(Number);return new Date(y,m,0).getDate()};
+function resultado(L){const venta=L.reduce((a,r)=>a+(+r.venta||0),0);
+  const iva=L.reduce((a,r)=>a+(r.medio==="giftcard"?0:(+r.venta||0)-Math.round((+r.venta||0)/1.19)),0);
+  const com=L.reduce((a,r)=>{const b=r.base==="bruto"?r.venta:Math.round(r.venta/1.19);return a+Math.round(b*(r.comisionPct||0)/100)},0);
+  const tasa=Number(S.cfg.tasaMP!=null?S.cfg.tasaMP:2.9)/100;
+  const mp=Math.round(L.filter(r=>r.medio==="tarjeta").reduce((a,r)=>a+(+r.venta||0)+(+r.propina||0),0)*tasa);
+  const margen=venta-iva-com-mp;return{venta,iva,com,mp,margen,tasa}}
+function vComoVamos(){if(S.pro)return"";const R=resultado(S.regs);const n=dias(S.desde,S.hasta);
+  const cfM=Number(S.cfg.costosFijos||1611652);const cf=Math.round(cfM*n/MESD(S.desde));
+  const res=R.margen-cf;const ratio=R.venta?R.margen/R.venta:0;const eq=ratio>0?Math.round(cf/ratio):0;
+  const esMes=S.desde.slice(8)==="01"&&S.desde.slice(0,7)===S.hasta.slice(0,7);const h=hoy();
+  let proy="";if(esMes&&S.hasta===h&&S.desde.slice(0,7)===h.slice(0,7)){const dt=Number(h.slice(8));const dm=MESD(h);const pv=Math.round(R.venta/dt*dm);const eqM=ratio>0?Math.round(cfM/ratio):0;
+    proy=`<div class="note ${pv>=eqM?"info":"warn"}"><b>Proyección del mes:</b> a este ritmo el mes cerraría con ${clp(pv)} de ventas, ${pv>=eqM?"sobre":"bajo"} el equilibrio de ${clp(eqM)} (${String(pct(pv,eqM)).replace(".",",")}%).</div>`}
+  const avance=eq?Math.min(100,Math.round(R.venta*100/eq)):0;
+  return`<div class="panel"><h2>¿Cómo vamos? Resultado del salón en el período</h2>
+  <div class="grid2"><div class="tbl"><table><tbody>
+    <tr><td>Ventas (con IVA, sin propinas)</td><td class="n">${clp(R.venta)}</td></tr>
+    <tr><td>− IVA a pagar al SII</td><td class="n">−${clp(R.iva)}</td></tr>
+    <tr><td>− Comisiones de las profesionales</td><td class="n">−${clp(R.com)}</td></tr>
+    <tr><td>− Comisión de Mercado Pago (${String(Math.round(R.tasa*1000)/10).replace(".",",")}% de lo cobrado con tarjeta, estimada)</td><td class="n">−${clp(R.mp)}</td></tr>
+    <tr><td><b>= Margen para el salón</b></td><td class="n"><b>${clp(R.margen)}</b></td></tr>
+    <tr><td>− Costos fijos del período (${clp(cfM)} al mes, proporcional a ${n} días)</td><td class="n">−${clp(cf)}</td></tr>
+    <tr><td><b>= Resultado estimado</b></td><td class="n"><b class="${res>=0?"up":"dn"}">${clp(res)}</b></td></tr>
+  </tbody></table></div>
+  <div style="display:grid;gap:10px;align-content:start">
+    <div><span class="muted" style="font-size:13px;font-weight:600">Punto de equilibrio del período</span><div style="font-family:ui-monospace,Menlo,monospace;font-size:21px;font-weight:700">${eq?clp(eq):"—"}</div>
+    <div style="background:var(--line);border-radius:6px;height:14px;overflow:hidden"><div style="width:${avance}%;height:100%;background:${R.venta>=eq?"var(--sage)":"var(--amber)"}"></div></div>
+    <span class="muted" style="font-size:13px">Vendido ${clp(R.venta)}: ${eq?String(pct(R.venta,eq)).replace(".",",")+"% del equilibrio":"sin datos"}. Por cada $100 vendidos le quedan al salón $${Math.round(ratio*100)}.</span></div>
+    ${proy}
+    <div class="row"><label for="e-cf">Costos fijos al mes<input id="e-cf" inputmode="numeric" value="${cfM}" style="width:150px"></label><label for="e-mp">% Mercado Pago<input id="e-mp" inputmode="decimal" value="${String(Math.round(R.tasa*1000)/10).replace(".",",")}" style="width:90px"></label><button class="btn" data-act="cf">Guardar</button></div>
+    <p class="muted" style="font-size:12px;margin:0">Costos fijos conocidos: arriendo del local, contabilidad, Microsoft y dominio. Falta sumar luz, agua, internet y otros gastos fijos que Fran tenga.</p>
+  </div></div></div>`}
+function vDiario(){const R=filtra(S.regs);const d={};R.forEach(r=>{d[r.fecha]=(d[r.fecha]||0)+(+r.venta||0)});const n=dias(S.desde,S.hasta);if(n>62)return"";
+  const L=[];for(let i=0;i<n;i++){const f=add(S.desde,i);L.push([f,d[f]||0])}const mx=Math.max(1,...L.map(x=>x[1]));
+  return`<div class="panel"><h2>Ventas por día</h2><div class="tbl"><div style="display:flex;align-items:flex-end;gap:3px;height:150px;min-width:${n*14}px;padding-top:6px">${L.map(([f,v])=>`<div title="${esc(f)}: ${clp(v)}" style="flex:1;display:grid;justify-items:center;gap:2px;align-self:stretch;align-content:end"><div style="width:100%;height:${Math.round(v*120/mx)}px;background:${dow(f)>=5?"var(--amber)":"var(--bar)"};border-radius:3px 3px 0 0;min-height:${v?2:0}px"></div><span style="font-size:10px;color:var(--muted)">${Number(f.slice(8))}</span></div>`).join("")}</div></div>
+  <p class="muted" style="font-size:12px;margin:0">Cada barra es un día; en ámbar, sábados y domingos. Pasa el cursor sobre una barra para ver el monto.</p></div>`}
+function vMedios(){const R=filtra(S.regs);const m={};R.forEach(r=>{const k=r.medio||"otro";m[k]=(m[k]||0)+(+r.venta||0)});const T=Object.values(m).reduce((a,b)=>a+b,0);const N={tarjeta:"Tarjeta (Mercado Pago)",efectivo:"Efectivo",transferencia:"Transferencia",giftcard:"Gift card"};
+  const rows=Object.entries(m).sort((a,b)=>b[1]-a[1]);if(!rows.length)return"";
+  return`<div class="panel"><h2>Cómo pagan las clientas</h2><div class="tbl"><table><tbody>${barras(rows.map(([k,v])=>[N[k]||k,v,String(pct(v,T)).replace(".",",")+"%"]),rows[0][1],clp)}</tbody></table></div></div>`}
 function render(){const R=filtra(S.regs),P=filtra(S.prev),T=tot(R),TP=tot(P),C=filtra(S.citas);
   // profesionales
   const porPro={};S.regs.forEach(r=>{const k=r.profId;const o=porPro[k]||(porPro[k]={n:r.profNombre||k,L:[]});o.L.push(r)});
@@ -115,6 +155,8 @@ function render(){const R=filtra(S.regs),P=filtra(S.prev),T=tot(R),TP=tot(P),C=f
     <div class="kpi"><span>Comisiones</span><b>${clp(T.com)}</b></div>
   </div>
   <p class="muted" style="font-size:13px;margin:-6px 0 0">${S.prevPocos?`No hay suficientes registros en el período anterior (${esc(S.prevRango[0])} a ${esc(S.prevRango[1])}) para comparar.`:`Comparado con ${esc(S.prevRango[0])} a ${esc(S.prevRango[1])}.`}</p>
+  ${vComoVamos()}
+  <div class="grid2">${vDiario()}${vMedios()}</div>
   <div class="grid2">
     <div class="panel"><h2>Ventas por profesional</h2>${proRows.length?`<div class="tbl"><table><thead><tr><th>Profesional</th><th></th><th class="n">Ventas</th><th class="n">Ticket prom.</th></tr></thead><tbody>${barras(proRows.map(p=>[p.n,p.venta,clp(p.ticket)]),proRows[0].venta,clp)}</tbody></table></div>`:`<div class="empty">Sin ventas en el período.</div>`}</div>
     <div class="panel"><h2>Servicios más pedidos</h2>${svRows.length?`<div class="tbl"><table><thead><tr><th>Servicio</th><th></th><th class="n">Cantidad</th><th class="n">Ventas</th></tr></thead><tbody>${barras(svRows.map(([k,o])=>[k,o.q,clp(o.v)]),svRows[0][1].q,v=>v)}</tbody></table></div>`:`<div class="empty">Sin servicios en el período.</div>`}</div>
@@ -148,7 +190,10 @@ function excel(){if(!window.XLSX)return;const R=filtra(S.regs);
 document.addEventListener("change",ev=>{const t=ev.target;if(t.id==="e-d"&&t.value){S.desde=t.value;cargar()}if(t.id==="e-h"&&t.value){S.hasta=t.value;cargar()}if(t.id==="e-p"){S.pro=t.value;render()}});
 document.addEventListener("click",ev=>{const b=ev.target.closest("[data-r]");if(b){const r=b.dataset.r,h=hoy();
   if(r==="mes"){S.desde=h.slice(0,8)+"01";S.hasta=h}else if(r==="mesant"){const [y,m]=h.split("-").map(Number);const d=new Date(y,m-2,1),e=new Date(y,m-1,0);S.desde=ymd(d);S.hasta=ymd(e)}else{S.desde=add(h,-29);S.hasta=h}cargar();return}
-  if(ev.target.closest('[data-act="excel"]'))excel()});
+  if(ev.target.closest('[data-act="excel"]'))excel();
+  if(ev.target.closest('[data-act="cf"]')){const cf=parseInt(String($("#e-cf").value).replace(/\D/g,""),10),mp=parseFloat(String($("#e-mp").value).replace(",","."));if(!(cf>0)||!(mp>=0&&mp<20)){alertaCf("Revisa los valores: costos fijos en pesos y % de Mercado Pago entre 0 y 20.");return}
+    S.db.doc("config/general").set({costosFijos:cf,tasaMP:mp},{merge:true}).then(()=>{S.cfg.costosFijos=cf;S.cfg.tasaMP=mp;render()},e=>alertaCf("No se pudo guardar: "+(e&&e.message||e)))}});
+function alertaCf(t){const b=document.querySelector('[data-act="cf"]');if(b){let n=b.parentNode.querySelector(".cf-err");if(!n){n=document.createElement("span");n.className="cf-err dn";n.style.fontSize="13px";b.parentNode.appendChild(n)}n.textContent=t}}
 init();
 })();
 </script></body></html>
