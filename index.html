@@ -589,9 +589,9 @@ function vLiq(){
   let body="";
   if(L.cargando)body=`<div class="empty"><strong>Calculando…</strong></div>`;
   else if(L.rows){
-    const rows=Object.values(L.rows.porPro);
-    const T=L.rows;
-    const ids=Object.keys(L.rows.porPro);if(L.pro&&!ids.includes(L.pro))L.pro="";
+    const rows=Object.values(L.rows.porPro).filter(p=>p.id!=="salon");
+    const T=rows.reduce((t,p)=>({n:t.n+p.n,venta:t.venta+p.venta,com:t.com+p.com,prop:t.prop+p.prop}),{n:0,venta:0,com:0,prop:0});
+    const ids=Object.keys(L.rows.porPro).filter(k=>k!=="salon");if(L.pro&&!ids.includes(L.pro))L.pro="";
     const tabs=rows.length&&!S.myPro?`<div class="chips"><button class="chip" style="font-size:14px;padding:10px 14px;min-height:44px" data-act="liq-pro" data-id="" aria-pressed="${!L.pro}">Todas</button>${ids.map(k=>`<button class="chip" style="font-size:14px;padding:10px 14px;min-height:44px" data-act="liq-pro" data-id="${esc(k)}" aria-pressed="${L.pro===k}">${esc(L.rows.porPro[k].nombre)}</button>`).join("")}</div>`:"";
     if(rows.length&&L.pro)body=tabs+liqPro(L,L.pro);else
     body=rows.length?tabs+`<div class="tbl"><table><thead><tr><th>Profesional</th><th>Modelo</th><th class="n">Servicios</th><th class="n">Venta total</th><th class="n">Comisión 50%</th><th class="n">Retención 15,25%</th><th class="n">Propinas</th><th class="n">Total a transferir</th></tr></thead><tbody>
@@ -1421,7 +1421,7 @@ function csv(rows){return"﻿"+rows.map(r=>r.map(v=>{const s=String(v==null?"":v
 async function save(name,data){try{await S.dl.save({filename:name,data});}catch(e){if(e&&e.code!=="declined")toast("No se pudo descargar")}}
 function csvLiq(){const L=S.liq;if(!L.rows)return;
   const rows=[["Desde","Hasta","Profesional","Modelo","Servicios","Venta total","Comisión","Retención","Propinas","Total a transferir"]];
-  Object.values(L.rows.porPro).forEach(p=>{const rt=liqRet(p);rows.push([L.desde,L.hasta,p.nombre,MODELOS[p.modelo]||"",p.n,p.venta,p.com,-rt,p.prop,p.com-rt+p.prop])});
+  Object.values(L.rows.porPro).filter(p=>p.id!=="salon").forEach(p=>{const rt=liqRet(p);rows.push([L.desde,L.hasta,p.nombre,MODELOS[p.modelo]||"",p.n,p.venta,p.com,-rt,p.prop,p.com-rt+p.prop])});
   save(`Liquidacion Nua ${L.desde} a ${L.hasta}.csv`,csv(rows));}
 function csvDet(){const L=S.liq;if(!L.regs)return;
   const rows=[["Fecha","Hora","Profesional","Modelo","Servicios","Precio lista","Venta con IVA","IVA","Venta sin IVA","% comisión","Base","Comisión","Propina","Medio","N° operación","Estado","Nota","Id registro"]];

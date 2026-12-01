@@ -96,6 +96,7 @@ function vComoVamos(){if(S.pro)return"";const R=resultado(S.regs);const n=dias(S
   return`<div class="panel"><h2>¿Cómo vamos? Resultado del salón en el período</h2>
   <div class="grid2"><div class="tbl"><table><tbody>
     <tr><td>Ventas (con IVA, sin propinas)</td><td class="n">${clp(R.venta)}</td></tr>
+    ${(()=>{const pv=S.regs.filter(r=>r.profId==="salon").reduce((x,r)=>x+(+r.venta||0),0);return pv?`<tr><td class="muted" style="padding-left:20px">de ellas, venta de productos del salón (sin comisión)</td><td class="n muted">${clp(pv)}</td></tr>`:""})()}
     <tr><td>− IVA a pagar al SII</td><td class="n">−${clp(R.iva)}</td></tr>
     <tr><td>− Comisiones de las profesionales</td><td class="n">−${clp(R.com)}</td></tr>
     <tr><td>− Comisión de Mercado Pago (${String(Math.round(R.tasa*1000)/10).replace(".",",")}% de lo cobrado con tarjeta, estimada)</td><td class="n">−${clp(R.mp)}</td></tr>
