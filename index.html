@@ -1223,8 +1223,8 @@ document.addEventListener("input",ev=>{
   if(t.id==="cli-q"){S.cli.q=t.value;render();return}
   if(t.id==="f-cobrado"){sel.manual=true;sel.cobrado=t.value;refreshPreview();return}
   if(t.id==="f-propina"){sel.propina=t.value;refreshPreview();return}
-  if(t.id==="f-fecha"){sel.fecha=t.value&&t.value<=hoy()?t.value:hoy();if(sel.fecha===hoy())sel.hora="";render();return}
-  if(t.id==="f-hora"){sel.hora=t.value;return}
+  if(t.id==="f-fecha"&&!S.form){sel.fecha=t.value&&t.value<=hoy()?t.value:hoy();if(sel.fecha===hoy())sel.hora="";render();return}
+  if(t.id==="f-hora"&&!S.form){sel.hora=t.value;return}
   if(t.id==="f-op"){sel.op=t.value;refreshPreview();return}
   if(t.id==="f-gc"){sel.gc=t.value;refreshPreview();return}
   if(t.id==="f-nota"){sel.nota=t.value;return}
