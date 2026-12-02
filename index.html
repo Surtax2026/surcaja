@@ -639,17 +639,18 @@ function liqPro(L,id){
   ${S.dl&&window.XLSX?`<div class="row-btns"><button class="btn" data-act="liq-pro-xlsx" data-id="${esc(id)}">Descargar liquidación de ${esc(p.nombre)} (Excel)</button></div>`:""}`;
 }
 function liqTrans(L,id,p,pf,regs){const dl=diasHasta(pf.limite);
-  return `<div class="note risk"><b>${esc(p.nombre)}: período de transición</b><span>Trabaja sin permiso de residencia mientras tramita su regularización. Sus pagos no tienen boleta ni retención: se pagan por transferencia a una cuenta a su nombre, con recibo interno firmado, y quedan registrados como pagos pendientes de regularizar.${pf.limite?` Plazo para presentar la solicitud de residencia: <b>${esc(fechaLarga(pf.limite))}</b> (${dl>=0?`quedan ${dl} días`:`vencido hace ${-dl} días`}).`:" Falta fijar el plazo para presentar la solicitud de residencia (Ajustes)."}</span></div>
-  <div class="kpis">
+  return `<div class="kpis">
     <div class="kpi"><span>Servicios</span><b>${p.n}</b></div>
-    <div class="kpi"><span>Total cobrado por sus servicios</span><b>${clp(p.venta)}</b></div>
-    <div class="kpi"><span>Comisión</span><b>${clp(p.com)}</b></div>
+    <div class="kpi"><span>Venta total</span><b>${clp(p.venta)}</b></div>
+    <div class="kpi"><span>Comisión 50%</span><b>${clp(p.com)}</b></div>
+    <div class="kpi"><span>Retención 15,25%</span><b>—</b></div>
     <div class="kpi"><span>Propinas</span><b>${clp(p.prop)}</b></div>
     <div class="kpi"><span>Total a transferir</span><b>${clp(p.com+p.prop)}</b></div></div>
-  <div class="tbl"><table><thead><tr><th>Fecha</th><th>Hora</th><th>Servicio</th><th>Medio</th><th class="n">Total cobrado</th><th class="n">Comisión</th><th class="n">Propina</th></tr></thead><tbody>
+  <div class="note info"><b>Pago de ${esc(p.nombre)}</b><span>Sin boleta ni retención. El salón le transfiere ${clp(p.com)} de comisión más ${clp(p.prop)} de propinas a una cuenta a su nombre, y ella firma el recibo interno al recibir el pago.${!S.myPro&&pf.limite?` Plazo de su trámite de residencia: <b>${esc(fechaLarga(pf.limite))}</b> (${dl>=0?`quedan ${dl} días`:`vencido hace ${-dl} días`}).`:""}</span></div>
+  <div class="tbl"><table><thead><tr><th>Fecha</th><th>Hora</th><th>Servicio</th><th>Medio</th><th class="n">Venta total</th><th class="n">Comisión</th><th class="n">Propina</th></tr></thead><tbody>
   ${regs.map(r=>{const c=calc(r.venta,r.comisionPct,r.base,r.medio);return`<tr><td class="num">${esc(r.fecha)}</td><td class="num">${esc(r.hora)}</td><td>${esc((r.servicios||[]).map(s=>(s.cantidad>1?s.cantidad+"× ":"")+s.nombre).join(", "))}</td><td>${esc(medioTxt(r.medio))}</td><td class="n">${clp(r.venta)}</td><td class="n">${clp(c.com)}</td><td class="n">${clp(r.propina||0)}</td></tr>`}).join("")}
   <tr class="tot"><td colspan="4">Total</td><td class="n">${clp(p.venta)}</td><td class="n">${clp(p.com)}</td><td class="n">${clp(p.prop)}</td></tr></tbody></table></div>
-  ${S.dl?`<div class="row-btns"><button class="btn" data-act="recibo" data-id="${esc(id)}">Descargar recibo interno de pago</button></div><p class="status">El recibo se imprime, lo firma ${esc(p.nombre)} al recibir la transferencia y se guarda junto al comprobante bancario.</p>`:""}`}
+  ${S.dl?`<div class="row-btns">${window.XLSX?`<button class="btn" data-act="liq-pro-xlsx" data-id="${esc(id)}">Descargar liquidación de ${esc(p.nombre)} (Excel)</button>`:""}<button class="btn sec" data-act="recibo" data-id="${esc(id)}">Descargar recibo interno de pago</button></div><p class="status">El recibo se imprime, lo firma ${esc(p.nombre)} al recibir la transferencia y se guarda junto al comprobante bancario.</p>`:""}`}
 async function reciboTrans(id){const L=S.liq;const p=L.rows&&L.rows.porPro[id];if(!p)return;const pf=S.pros.find(x=>x.id===id)||{};
   const regs=(L.regs||[]).filter(r=>r.profId===id&&r.estado!=="anulado").sort((a,b)=>(a.fecha+a.hora).localeCompare(b.fecha+b.hora));
   const f=s=>{const [y,m,d]=String(s).split("-");return d+"-"+m+"-"+y};const nom=pf.nombreCompleto||p.nombre;
