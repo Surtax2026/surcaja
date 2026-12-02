@@ -618,7 +618,7 @@ function vLiq(){
 }
 
 const RET=0.1525;
-function liqRet(p){const pf=S.pros.find(x=>x.id===p.id)||{};const m=pf.modelo||p.modelo;return m==="honorarios"?Math.round(p.com*RET):0}
+function liqRet(p){const pf=S.pros.find(x=>x.id===p.id)||{};const m=pf.modelo||p.modelo;return m==="honorarios"||m==="transicion"?Math.round(p.com*RET):0}
 function liqPro(L,id){
   const p=L.rows.porPro[id];const regs=(L.regs||[]).filter(r=>r.profId===id&&r.estado!=="anulado").sort((a,b)=>(a.fecha+a.hora).localeCompare(b.fecha+b.hora));
   const pf=S.pros.find(x=>x.id===id)||{};const mod=pf.modelo||p.modelo;
@@ -643,10 +643,10 @@ function liqTrans(L,id,p,pf,regs){const dl=diasHasta(pf.limite);
     <div class="kpi"><span>Servicios</span><b>${p.n}</b></div>
     <div class="kpi"><span>Venta total</span><b>${clp(p.venta)}</b></div>
     <div class="kpi"><span>Comisión 50%</span><b>${clp(p.com)}</b></div>
-    <div class="kpi"><span>Retención 15,25%</span><b>—</b></div>
+    <div class="kpi"><span>Retención 15,25%</span><b>−${clp(liqRet(p))}</b></div>
     <div class="kpi"><span>Propinas</span><b>${clp(p.prop)}</b></div>
-    <div class="kpi"><span>Total a transferir</span><b>${clp(p.com+p.prop)}</b></div></div>
-  <div class="note info"><b>Pago de ${esc(p.nombre)}</b><span>Sin boleta ni retención. El salón le transfiere ${clp(p.com)} de comisión más ${clp(p.prop)} de propinas a una cuenta a su nombre, y ella firma el recibo interno al recibir el pago.${!S.myPro&&pf.limite?` Plazo de su trámite de residencia: <b>${esc(fechaLarga(pf.limite))}</b> (${dl>=0?`quedan ${dl} días`:`vencido hace ${-dl} días`}).`:""}</span></div>
+    <div class="kpi"><span>Total a transferir</span><b>${clp(p.com-liqRet(p)+p.prop)}</b></div></div>
+  <div class="note info"><b>Pago de ${esc(p.nombre)}</b><span>Se le retiene el 15,25% de su comisión (${clp(liqRet(p))}), que el salón paga al SII. El salón le transfiere ${clp(p.com-liqRet(p))} de comisión líquida más ${clp(p.prop)} de propinas a una cuenta a su nombre, y ella firma el recibo interno al recibir el pago.${!S.myPro&&pf.limite?` Plazo de su trámite de residencia: <b>${esc(fechaLarga(pf.limite))}</b> (${dl>=0?`quedan ${dl} días`:`vencido hace ${-dl} días`}).`:""}</span></div>
   <div class="tbl"><table><thead><tr><th>Fecha</th><th>Hora</th><th>Servicio</th><th>Medio</th><th class="n">Venta total</th><th class="n">Comisión</th><th class="n">Propina</th></tr></thead><tbody>
   ${regs.map(r=>{const c=calc(r.venta,r.comisionPct,r.base,r.medio);return`<tr><td class="num">${esc(r.fecha)}</td><td class="num">${esc(r.hora)}</td><td>${esc((r.servicios||[]).map(s=>(s.cantidad>1?s.cantidad+"× ":"")+s.nombre).join(", "))}</td><td>${esc(medioTxt(r.medio))}</td><td class="n">${clp(r.venta)}</td><td class="n">${clp(c.com)}</td><td class="n">${clp(r.propina||0)}</td></tr>`}).join("")}
   <tr class="tot"><td colspan="4">Total</td><td class="n">${clp(p.venta)}</td><td class="n">${clp(p.com)}</td><td class="n">${clp(p.prop)}</td></tr></tbody></table></div>
@@ -662,7 +662,7 @@ async function reciboTrans(id){const L=S.liq;const p=L.rows&&L.rows.porPro[id];i
 <p><b>Período:</b> ${esc(f(L.desde))} al ${esc(f(L.hasta))}</p>
 <table><thead><tr><th>Fecha</th><th>Servicios</th><th class="n">Total cobrado</th><th class="n">Comisión</th><th class="n">Propina</th></tr></thead><tbody>${filas}
 <tr class="tot"><td colspan="2">Total</td><td class="n">${clp(p.venta)}</td><td class="n">${clp(p.com)}</td><td class="n">${clp(p.prop)}</td></tr></tbody></table>
-<p><b>Monto pagado:</b> ${clp(p.com+p.prop)} (comisión ${clp(p.com)} + propinas ${clp(p.prop)}).</p>
+<p><b>Monto pagado:</b> ${clp(p.com-liqRet(p)+p.prop)} (comisión ${clp(p.com)} − retención 15,25% ${clp(liqRet(p))} + propinas ${clp(p.prop)}).</p>
 <p><b>Forma de pago:</b> transferencia a la cuenta ____________________ a nombre de ${esc(nom)}, de fecha ____/____/______.</p>
 <p class="nota">Este pago no cuenta con documento tributario porque la persona que recibe aún no tiene permiso de residencia ni RUT. Se registra como pago pendiente de regularizar mientras tramita su permiso ante el Servicio Nacional de Migraciones${pf.limite?`, con plazo para presentar la solicitud hasta el ${esc(f(pf.limite))}`:""}. Las propinas corresponden íntegramente a quien recibe.</p>
 <div class="firma"><div>Recibí conforme<br>${esc(nom)}<br>Fecha: ____/____/______</div><div>María Francisca Barros Tejeda<br>p.p. LUZIA SpA</div></div>
@@ -670,7 +670,7 @@ async function reciboTrans(id){const L=S.liq;const p=L.rows&&L.rows.porPro[id];i
   save(`Recibo interno ${p.nombre} ${L.desde} a ${L.hasta}.html`,html)}
 async function liqProXlsx(id){const L=S.liq;const p=L.rows&&L.rows.porPro[id];if(!p)return;
   const regs=(L.regs||[]).filter(r=>r.profId===id&&r.estado!=="anulado").sort((a,b)=>(a.fecha+a.hora).localeCompare(b.fecha+b.hora));
-  const hon=p.modelo==="honorarios";const ret=hon?Math.round(p.com*RET):0;
+  const hon=p.modelo==="honorarios"||p.modelo==="transicion";const ret=liqRet(p);
   const aoa=[["Liquidación "+p.nombre,"",L.desde+" a "+L.hasta],[],["Fecha","Hora","Servicio","Medio","Venta total","Comisión","Propina"],
     ...regs.map(r=>{const c=calc(r.venta,r.comisionPct,r.base,r.medio);return[r.fecha,r.hora,(r.servicios||[]).map(s=>(s.cantidad>1?s.cantidad+"x ":"")+s.nombre).join(" + "),medioTxt(r.medio),r.venta,c.com,r.propina||0]}),
     ["Total","","","",p.venta,p.com,p.prop],[],
