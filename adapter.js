@@ -62,7 +62,15 @@
   auth.onAuthStateChanged(function(u){
     if(!u){ perfil = null; login(); return; }
     var ref = fs.collection("usuarios").doc(u.uid);
-    ref.get().then(function(s){
+    var tLento = setTimeout(function(){ if(perfil) return;
+      var d = pantalla('<h1>SurCaja</h1><p>La conexión está lenta y SurCaja sigue intentando cargar tu cuenta.</p>'+
+        '<button type="button" id="sx-re2">Volver a intentar</button><button type="button" class="sec" id="sx-cache">Limpiar memoria y entrar</button>'+
+        '<p style="font-size:13px">"Limpiar memoria" no borra ningún registro: solo vuelve a descargar los datos.</p>');
+      d.querySelector("#sx-re2").onclick = function(){ location.reload(); };
+      d.querySelector("#sx-cache").onclick = function(){ fs.terminate().then(function(){ return fs.clearPersistence(); }).catch(function(){}).then(function(){ location.reload(); }); };
+    }, 12000);
+    /* Primero la copia guardada en el equipo (instantánea); si no hay, al servidor */
+    ref.get({ source: "cache" }).then(function(s){ return s.exists ? s : ref.get(); }, function(){ return ref.get(); }).then(function(s){
       if(s.exists) return s.data();
       // Las reglas solo aceptan rol admin para los correos autorizados; si lo rechazan, queda pendiente.
       var base = { email: (u.email||"").toLowerCase(), creado: new Date().toISOString() };
@@ -73,8 +81,9 @@
       perfil = Object.assign({ uid: u.uid }, p); ocultar();
       if(!document.getElementById("sx-salir")){ var b = document.createElement("button"); b.id = "sx-salir"; b.type = "button";
         b.textContent = "Salir ("+(u.email||"")+")"; b.onclick = function(){ auth.signOut().then(function(){ location.reload(); }); }; document.body.appendChild(b); }
-      resolver();
-    }).catch(function(e){ console.warn(e); pantalla('<h1>SurCaja</h1><p>No se pudo cargar tu cuenta. Revisa tu conexión y recarga.</p>'); });
+      clearTimeout(tLento); resolver();
+      if(perfil.rol!=="pendiente") ref.get({ source: "server" }).then(function(s2){ if(s2.exists){ var n = s2.data(); if(n.rol !== perfil.rol || n.profId !== perfil.profId) location.reload(); } }).catch(function(){});
+    }).catch(function(e){ clearTimeout(tLento); console.warn(e); pantalla('<h1>SurCaja</h1><p>No se pudo cargar tu cuenta. Revisa tu conexión y recarga.</p>'); });
   });
 
   var user = {
