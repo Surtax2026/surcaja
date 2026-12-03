@@ -68,7 +68,7 @@
         '<p style="font-size:13px">"Limpiar memoria" no borra ningún registro: solo vuelve a descargar los datos.</p>');
       d.querySelector("#sx-re2").onclick = function(){ location.reload(); };
       d.querySelector("#sx-cache").onclick = function(){ fs.terminate().then(function(){ return fs.clearPersistence(); }).catch(function(){}).then(function(){ location.reload(); }); };
-    }, 12000);
+    }, 8000);
     /* Primero la copia guardada en el equipo (instantánea); si no hay, al servidor */
     ref.get({ source: "cache" }).then(function(s){ return s.exists ? s : ref.get(); }, function(){ return ref.get(); }).then(function(s){
       if(s.exists) return s.data();
