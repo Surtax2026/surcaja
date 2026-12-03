@@ -151,7 +151,7 @@ function vHora(){const P=prosOk(),D=dias();if(R.pro&&!P.some(p=>p.id===R.pro))R.
   <h2>¿Qué día?</h2>
   <div class="days">${D.map(f=>{const[y,m,d]=f.split("-").map(Number);const dt=new Date(y,m-1,d);return`<button data-a="dia" data-v="${f}" aria-pressed="${f===R.fecha}"><small>${dt.toLocaleDateString("es-CL",{weekday:"short"})}</small><b>${d}</b><small>${dt.toLocaleDateString("es-CL",{month:"short"})}</small></button>`}).join("")}</div>
   <h2>¿A qué hora? <span style="text-transform:none;letter-spacing:0;color:var(--muted);font-weight:400">${R.fecha?esc(fLarga(R.fecha)):""}</span></h2>
-  ${H===null?`<div class="skel"></div>`:H.length?`<div class="hours">${H.map(h=>`<button data-a="hora" data-v="${h}" aria-pressed="${R.hora===h}">${h}</button>`).join("")}</div>`:`<p class="msg info">No quedan horas para ${R.pro?"esta profesional":"ese día"}. Prueba otro día${R.pro?" o elige “Cualquiera”":""}.</p>`}
+  ${H===null?`<div class="skel"></div>`:H.length?`<div class="hours">${H.map(h=>`<button data-a="hora" data-v="${h}" aria-pressed="${R.hora===h}">${h}</button>`).join("")}</div>`:(R.items.length&&!prosOk().length?`<p class="msg info">Ninguna profesional hace todos estos servicios en una misma hora. Resérvalos por separado o escríbenos por WhatsApp y te ayudamos.</p>`:`<p class="msg info">No quedan horas para ${R.pro?"esta profesional":"ese día"}. Prueba otro día${R.pro?" o elige “Cualquiera”":""}.</p>`)}
   <div class="sum"><span>${esc(sel().map(s=>s.nombre).join(", "))}</span><b>${clp(total())}</b></div>
   <button class="cta" data-a="paso" data-v="3" ${R.hora?"":"disabled"}>Continuar</button>
   <button class="link" data-a="paso" data-v="1">← Cambiar servicios</button></div>`}
@@ -203,8 +203,8 @@ document.addEventListener("click",async e=>{const b=e.target.closest("[data-a]")
     const mail=R.mail.trim().toLowerCase();if(mail&&!/^[^@\s\[\]]+@[^@\s\[\]]+\.[a-z]{2,}$/.test(mail)){R.error="Revisa tu correo o déjalo en blanco.";render();return}
     R.enviando=true;R.error="";render();
     try{
-      const canal=(new URLSearchParams(location.search).get("o")||"").toLowerCase().replace(/[^a-z]/g,"").slice(0,12);let pid=R.pro||"";if(!pid&&prosOk().length<(R.cat.profesionales||[]).length){const D=dur(),m=toMin(R.hora),ocup=R.ocup[R.fecha]||[];const q=prosOk().find(p=>{const h=horDe(p,R.fecha);return h&&m>=h.a&&m+D<=h.b&&!ocup.some(x=>x.p===p.id&&toMin(x.h)<m+D&&toMin(x.h)+(+x.d||0)>m)});if(q)pid=q.id}
-      const doc={nombre:nom.slice(0,80),telefono:tel.slice(0,20),servicios:R.items.slice(0,6),profId:pid,fecha:R.fecha,hora:R.hora,nota:((canal?"[origen:"+canal+"] ":"")+(mail?"[correo:"+mail+"] ":"")+(R.waOk?"[wa:si] ":"")+R.nota.trim()).slice(0,300),estado:"nueva",creado:firebase.firestore.FieldValue.serverTimestamp()};
+      const canal=(new URLSearchParams(location.search).get("o")||"").toLowerCase().replace(/[^a-z]/g,"").slice(0,12);let pid=R.pro||"";if(!pid&&prosOk().length<(R.cat.profesionales||[]).length){const D=dur(),m=toMin(R.hora),ocup=R.ocup[R.fecha]||[];const q=prosOk().find(p=>{const h=horDe(p,R.fecha);return h&&m>=h.a&&m+D<=h.b&&!ocup.some(x=>x.p===p.id&&toMin(x.h)<m+D&&toMin(x.h)+(+x.d||0)>m)});if(q)pid=q.id}const cq=pid&&!R.pro?"[cualq] ":"";
+      const doc={nombre:nom.slice(0,80),telefono:tel.slice(0,20),servicios:R.items.slice(0,6),profId:pid,fecha:R.fecha,hora:R.hora,nota:((canal?"[origen:"+canal+"] ":"")+cq+(mail?"[correo:"+mail+"] ":"")+(R.waOk?"[wa:si] ":"")+R.nota.trim()).slice(0,300),estado:"nueva",creado:firebase.firestore.FieldValue.serverTimestamp()};
       const ref=await db.collection("solicitudes").add(doc);
       try{fetch("https://surcaja-nuaspa.netlify.app/api/reserva-web",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:ref.id}),keepalive:true}).catch(()=>{})}catch(e){}
       R.hecho={mail,nombre:nom,tel,fecha:R.fecha,hora:R.hora,servicios:sel().map(s=>s.nombre).join(", ")};
