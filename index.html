@@ -259,13 +259,12 @@ async function init(){
   db.collection("profesionales").onSnapshot(q=>{S.pros=q.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>String(a.nombre).localeCompare(String(b.nombre),"es"));syncCorreosPro();S.ready=true;render()},err);
   db.collection("servicios").onSnapshot(q=>{S.servs=q.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>catOrd(a.categoria)-catOrd(b.categoria)||String(a.categoria||"").localeCompare(String(b.categoria||""),"es")||String(a.nombre).localeCompare(String(b.nombre),"es"));render()},err);
   db.doc("config/general").onSnapshot(s=>{S.cfg=Object.assign({base:"neto"},s.exists?s.data():{});render()},err);
-  if(!S.myPro)subClientas(db);
   S.t0=Date.now();setTimeout(()=>{if(S.ready)return;const app=$("#app");if(!app)return;
     app.innerHTML=`<div class="empty"><strong>La conexión está lenta</strong><span>SurCaja sigue intentando conectarse. Si no carga, prueba estas opciones:</span>
     <div class="row-btns" style="justify-content:center;margin-top:10px"><button class="btn" id="ld-re">Volver a intentar</button><button class="btn sec" id="ld-cache">Limpiar memoria y entrar</button></div>
     <span class="muted" style="font-size:13px">"Limpiar memoria" no borra ningún registro: solo vuelve a descargar los datos.</span></div>`;
     $("#ld-re").onclick=()=>location.reload();
-    $("#ld-cache").onclick=async()=>{try{await firebase.firestore().terminate();await firebase.firestore().clearPersistence()}catch(e){}location.reload()};},12000);
+    $("#ld-cache").onclick=async()=>{try{await firebase.firestore().terminate();await firebase.firestore().clearPersistence()}catch(e){}location.reload()};},8000);
   try{(S.myPro?db.collection("firmas").where("profId","==",S.myPro).where("estado","==","enviado"):S.admin?db.collection("firmas").where("estado","==","firmado_pro"):null)?.onSnapshot(q=>{S.firmasPend=q.docs.length;render()},()=>{})}catch(e){}
   if(!S.myPro)db.collection("solicitudes").where("estado","in",["nueva","procesando"]).onSnapshot(q=>{const all=q.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>String(a.fecha+a.hora).localeCompare(String(b.fecha+b.hora)));S.sols=all.filter(x=>x.estado==="nueva");render();autoAgendar(all)},e=>console.warn(e));
   subDia();subAgenda();
@@ -275,15 +274,18 @@ const CLI_SH=4;
 function cliShard(id){let h=0;for(const ch of String(id))h=(h*31+ch.charCodeAt(0))>>>0;return "indices/clientas_"+(h%CLI_SH)}
 function cliIdx(id,data){if(!S.db||!id)return Promise.resolve();return S.db.doc(cliShard(id)).set({c:{[id]:data},act:new Date().toISOString()},{merge:true}).catch(e=>console.warn("indice clientas",e))}
 function cliOrden(a,b){return String(a.nombre).localeCompare(String(b.nombre),"es")}
+function cliCargar(){if(S._cliOn||!S.db||S.myPro)return S._cliP||Promise.resolve();S._cliOn=true;S._cliP=new Promise(r=>{S._cliRes=r});subClientas(S.db);return S._cliP}
+function cliListo(ms){if(S.cliLoaded||S.myPro)return Promise.resolve();cliCargar();return Promise.race([S._cliP,new Promise(r=>setTimeout(r,ms||8000))])}
+function cliOk(){S.cliLoaded=true;if(S._cliRes)S._cliRes()}
 function subClientas(db){const parts={};
   for(let i=0;i<CLI_SH;i++)db.doc("indices/clientas_"+i).onSnapshot(s=>{parts[i]=s.exists?(s.data().c||{}):null;
     if(Object.keys(parts).length<CLI_SH)return;
     if(Object.values(parts).every(p=>p===null)){ // sin índice todavía: se lee la colección una vez y, si es la dueña, se arma el índice
       if(S._cliFb)return;S._cliFb=true;
-      db.collection("clientas").get().then(q=>{S.clientas=q.docs.map(d=>({id:d.id,...d.data()})).sort(cliOrden);render();
+      db.collection("clientas").get().then(q=>{S.clientas=q.docs.map(d=>({id:d.id,...d.data()})).sort(cliOrden);cliOk();render();
         if(S.admin){const sh={};q.docs.forEach(d=>{const k=cliShard(d.id);(sh[k]=sh[k]||{})[d.id]=d.data()});const t=new Date().toISOString();
           for(let j=0;j<CLI_SH;j++){const k="indices/clientas_"+j;db.doc(k).set({c:sh[k]||{},act:t,total:q.size}).catch(e=>console.warn("indice clientas",e))}}},err);return}
-    const all=[];Object.values(parts).forEach(p=>{if(p)Object.keys(p).forEach(id=>all.push({id,...p[id]}))});S.clientas=all.sort(cliOrden);render()},err)}
+    const all=[];Object.values(parts).forEach(p=>{if(p)Object.keys(p).forEach(id=>all.push({id,...p[id]}))});S.clientas=all.sort(cliOrden);cliOk();render()},err)}
 function avisoSonido(){try{const A=window.AudioContext||window.webkitAudioContext;const c=avisoSonido.c||(avisoSonido.c=new A());const o=c.createOscillator(),g=c.createGain();o.type="sine";o.frequency.value=880;g.gain.setValueAtTime(0.0001,c.currentTime);g.gain.exponentialRampToValueAtTime(0.25,c.currentTime+0.02);g.gain.exponentialRampToValueAtTime(0.0001,c.currentTime+0.5);o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+0.55)}catch(e){}}
 function avisar(titulo,texto){S.avisos=[{titulo,texto,t:new Date().toISOString()}].concat(S.avisos||[]).slice(0,20);toast(titulo+": "+texto);avisoSonido();
   try{if(window.Notification&&Notification.permission==="granted"&&document.hidden)new Notification(titulo,{body:texto,icon:"logo-nua.png",tag:"surcaja-"+Date.now()})}catch(e){}render()}
@@ -302,7 +304,7 @@ async function avisoPro(c,tipo,antes){try{if(!c||(c.tipo||"cita")==="bloqueo"||!
 function syncCorreosPro(){if(!S.admin||!S.usuarios||!S.pros||!S.db)return;
   S.usuarios.forEach(u=>{const em=String(u.email||u.id||"").trim().toLowerCase();if(!u.profId||!/@/.test(em))return;const p=S.pros.find(x=>x.id===u.profId);
     if(p&&p.avisoCorreo!==em&&!(syncCorreosPro.hecho||{})[p.id+em]){(syncCorreosPro.hecho=syncCorreosPro.hecho||{})[p.id+em]=1;S.db.doc("profesionales/"+p.id).update({avisoCorreo:em}).catch(e=>console.warn("correo pro",e))}})}
-async function avisoClienta(c,tipo){try{if(!c||(c.tipo||"cita")==="bloqueo")return;const cli=S.clientas.find(x=>x.id===c.clientaId);const to=String(c._correo||"").trim()||(cli&&String(cli.correo||cli.email||"").trim());if(!to||!/@/.test(to))return;
+async function avisoClienta(c,tipo){try{if(!c||(c.tipo||"cita")==="bloqueo")return;await cliListo();const cli=S.clientas.find(x=>x.id===c.clientaId);const to=String(c._correo||"").trim()||(cli&&String(cli.correo||cli.email||"").trim());if(!to||!/@/.test(to))return;
   await mpApi("/aviso-clienta",{method:"POST",body:JSON.stringify({to,tipo,nombre:String(c.clientaNombre||"").split(" ")[0],fecha:fechaLarga(c.fecha),hora:c.hora,servicios:(c.servicios||[]).map(s=>s.nombre).join(", "),profesional:c.profNombre||"",local:S.cfg.local||"NÚASPA",direccion:S.cfg.direccion||"",whatsapp:S.cfg.whatsapp||"",reserva:RESERVA_URL})});toast("Aviso enviado por correo a "+to)}catch(e){if(e&&e.status!==409)console.warn("aviso correo",e)}}
 function subAgenda(){try{startAvisos()}catch(e){}
   if(!S.db)return;
@@ -840,7 +842,7 @@ function vAgenda(){
 }
 
 /* --- Formulario de cita --- */
-function nuevaForm(o){o=Object.fromEntries(Object.entries(o||{}).filter(([k,v])=>v!==undefined));const pros=S.pros.filter(p=>p.activo!==false);
+function nuevaForm(o){cliCargar();o=Object.fromEntries(Object.entries(o||{}).filter(([k,v])=>v!==undefined));const pros=S.pros.filter(p=>p.activo!==false);
   S.form=Object.assign({id:null,tipo:"cita",pro:pros.length===1?pros[0].id:null,fecha:S.agDia<hoy()?hoy():S.agDia,hora:"",dur:60,durManual:false,items:[],cliId:null,cliQ:"",cliNom:"",cliTel:"",origen:"presencial",nota:"",gc:"",hasta:"",motivo:"",forzar:false},o||{});S.det=null;render()}
 function formCita(){const F=S.form,pro=S.pros.find(p=>p.id===F.pro);
   const items=F.items.map(id=>S.servs.find(s=>s.id===id)).filter(Boolean);
@@ -849,7 +851,7 @@ function formCita(){const F=S.form,pro=S.pros.find(p=>p.id===F.pro);
   const cli=S.clientas.find(c=>c.id===F.cliId);
   return{F,pro,items,dur,precio,cli}}
 function opcHoras(sel){const H=horario();let o=`<option value="">Hora…</option>`;for(let m=H.a;m<=H.b;m+=PASO)o+=`<option ${fromMin(m)===sel?"selected":""}>${fromMin(m)}</option>`;return o}
-function pickClientas(q){q=String(q||"").trim().toLowerCase();if(q.length<2)return"";const dq=q.replace(/\D/g,"");
+function pickClientas(q){q=String(q||"").trim().toLowerCase();if(q.length<2)return"";if(!S.cliLoaded){cliCargar();return`<span class="muted" style="font-size:13px">Cargando clientas…</span>`}const dq=q.replace(/\D/g,"");
   const m=S.clientas.filter(c=>String(c.nombre||"").toLowerCase().includes(q)||(dq.length>=3&&String(c.telefono||"").replace(/\D/g,"").includes(dq))).slice(0,6);
   return m.map(c=>`<button data-act="f-cli-pick" data-id="${esc(c.id)}"><b>${esc(c.nombre)}</b> <span class="muted">${esc(c.telefono||"")}</span></button>`).join("")||`<span class="muted" style="font-size:13px">No está registrada: completa nombre y teléfono abajo y se crea al guardar.</span>`}
 function vForm(){const {F,pro,items,dur,precio,cli}=formCita();const pros=S.pros.filter(p=>p.activo!==false);
@@ -889,7 +891,7 @@ function vForm(){const {F,pro,items,dur,precio,cli}=formCita();const pros=S.pros
   <button class="btn" data-act="f-guardar">${F.id?"Guardar cambios":F.tipo==="bloqueo"?"Bloquear":"Agendar"}</button>`}
 
 function errForm(m,k){S.form.err=m;S.form.errK=k||"";render();setTimeout(()=>{const e=document.getElementById("f-err");if(e)e.scrollIntoView({block:"center",behavior:"smooth"})},30)}
-async function guardarCita(){if(S.form)S.form.err="";const {F,pro,items,dur,precio,cli}=formCita();
+async function guardarCita(){if(S.form)S.form.err="";await cliListo();const {F,pro,items,dur,precio,cli}=formCita();
   if(!pro){return errForm("Elige la profesional")}
   if(!F.fecha||!F.hora){return errForm("Elige fecha y hora")}
   if(F.tipo==="bloqueo"&&!(toMin(F.hasta)>toMin(F.hora))){return errForm("La hora de término debe ser posterior")}
@@ -938,14 +940,17 @@ async function pubCat(){if(!S.admin||!S.db||!S.servs.length||!S.pros.length)retu
   try{const cur=await S.db.doc("publico/catalogo").get();if(cur.exists){const c=Object.assign({},cur.data());delete c.actualizado;if(stable(c)===h){_pubH=h;return}}
     await S.db.doc("publico/catalogo").set(Object.assign({},cat,{actualizado:new Date().toISOString()}));_pubH=h}catch(e){console.warn("catálogo web",e)}}
 const _ocH={};
+function ocHash(s){let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return String(h)+":"+s.length}
+function ocLoad(){if(ocLoad.ok)return;ocLoad.ok=1;try{const o=JSON.parse(localStorage.getItem("surcajaOcH")||"{}"),h0=hoy();for(const k in o)if(k>=h0&&_ocH[k]===undefined)_ocH[k]=o[k]}catch(e){}}
+function ocSave(){try{const h0=hoy(),o={};for(const k in _ocH)if(k>=h0)o[k]=_ocH[k];localStorage.setItem("surcajaOcH",JSON.stringify(o))}catch(e){}}
 const _nrm=x=>String(x??"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().trim();
 function apFecha(v){if(v instanceof Date&&!isNaN(v))return ymd(v);const t=String(v||"").trim();let m=t.match(/^(\d{4})-(\d{2})-(\d{2})/);if(m)return m[1]+"-"+m[2]+"-"+m[3];m=t.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})/);if(m){const y=m[3].length===2?"20"+m[3]:m[3];return y+"-"+m[2].padStart(2,"0")+"-"+m[1].padStart(2,"0")}return""}
 function apHora(v){if(v instanceof Date&&!isNaN(v))return String(v.getHours()).padStart(2,"0")+":"+String(v.getMinutes()).padStart(2,"0");if(typeof v==="number"&&v<1){const mm=Math.round(v*1440);return String(Math.floor(mm/60)).padStart(2,"0")+":"+String(mm%60).padStart(2,"0")}const m=String(v||"").match(/(\d{1,2}):(\d{2})/);return m?m[1].padStart(2,"0")+":"+m[2]:""}
-async function ocupDia(f){try{const q=await S.db.collection("citas").where("fecha","==",f).get();const cs=q.docs.map(d=>d.data());const slots=cs.filter(c=>activa(c)&&c.profId&&c.hora).map(c=>({p:c.profId,h:c.hora,d:Number(c.dur)||PASO})).sort((x,y)=>(x.p+x.h).localeCompare(y.p+y.h));await S.db.doc("ocupado/"+f).set({slots,act:new Date().toISOString()});_ocH[f]=JSON.stringify(slots)}catch(e){console.warn("ocupado",e)}}
+async function ocupDia(f){try{const q=await S.db.collection("citas").where("fecha","==",f).get();const cs=q.docs.map(d=>d.data());const slots=cs.filter(c=>activa(c)&&c.profId&&c.hora).map(c=>({p:c.profId,h:c.hora,d:Number(c.dur)||PASO})).sort((x,y)=>(x.p+x.h).localeCompare(y.p+y.h));await S.db.doc("ocupado/"+f).set({slots,act:new Date().toISOString()});_ocH[f]=ocHash(JSON.stringify(slots));ocSave()}catch(e){console.warn("ocupado",e)}}
 async function apImportar(file){S.apImp={titulo:"Leyendo el archivo de AgendaPro…",msg:""};render();
   try{const wb=XLSX.read(await file.arrayBuffer(),{type:"array",cellDates:true});const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:"",raw:true});return await apImportarFilas(rows)}
   catch(e){S.apImp={titulo:"No se pudo importar el archivo",msg:String(e.message||e),err:true};render()}}
-window.apImportarFilas=async function(rows){S.apImp={titulo:"Cargando reservas de AgendaPro…",msg:""};render();
+window.apImportarFilas=async function(rows){S.apImp={titulo:"Cargando reservas de AgendaPro…",msg:""};render();await cliListo(15000);
   try{if(!rows||!rows.length)throw new Error("No llegaron reservas para cargar.");
     const cols=Object.keys(rows[0]);const col=(...pat)=>cols.find(c=>pat.some(p=>_nrm(c).includes(p)));
     const cF=col("fecha"),cH=col("hora","inicio"),cP=col("profesional","prestador","staff","recurso"),cC=col("cliente","nombre"),cS=col("servicio"),cE=col("estado"),cT=col("telefono","celular","fono","movil"),cM=col("correo","email","mail"),cD=col("duracion");
@@ -972,18 +977,19 @@ window.apImportarFilas=async function(rows){S.apImp={titulo:"Cargando reservas d
     S.apImp={titulo:`AgendaPro: ${nuevas} cita(s) nueva(s) cargada(s)`,msg:`${yaEstaban} ya estaban en SurCaja, ${pasadas} eran de días pasados y ${canceladas} estaban canceladas. Las horas nuevas quedaron bloqueadas en tu página de reservas.`,falta:fl};
     toast(nuevas?"Reservas de AgendaPro cargadas":"No había reservas nuevas");subAgenda();render();return{nuevas,yaEstaban,pasadas,canceladas,sinPro}}
   catch(e){S.apImp={titulo:"No se pudo importar",msg:String(e.message||e),err:true};render();return{error:String(e.message||e)}}}
-function syncOcup(a,b){if(S.myPro||!S.db)return;const h0=hoy();
+function syncOcup(a,b){if(S.myPro||!S.db)return;const h0=hoy();ocLoad();let cambio=false;
   for(let f=a;f<=b;f=masDias(f,1)){if(f<h0)continue;
     const slots=S.citasSem.filter(c=>c.fecha===f&&activa(c)&&c.profId&&c.hora).map(c=>({p:c.profId,h:c.hora,d:Number(c.dur)||PASO})).sort((x,y)=>(x.p+x.h).localeCompare(y.p+y.h));
-    const h=JSON.stringify(slots);if(_ocH[f]===h)continue;_ocH[f]=h;
-    S.db.doc("ocupado/"+f).set({slots,act:new Date().toISOString()}).catch(e=>{console.warn("ocupado",e);delete _ocH[f]})}}
+    const h=ocHash(JSON.stringify(slots));if(_ocH[f]===h)continue;_ocH[f]=h;cambio=true;
+    S.db.doc("ocupado/"+f).set({slots,act:new Date().toISOString()}).catch(e=>{console.warn("ocupado",e);delete _ocH[f];ocSave()})}
+  if(cambio)ocSave()}
 
 /* --- Reserva web automática: cada solicitud nueva entra sola a la agenda si la hora está libre --- */
 let _autoBusy=false;const _autoFail={};
 function horPro(p,f){const[yy,mm,dd]=f.split("-").map(Number);const dw=new Date(yy,mm-1,dd).getDay();
   if(p&&p.horario){const h=p.horario[String(dw)];return h&&h.a&&h.b?{a:toMin(h.a),b:toMin(h.b)}:null}
   const H=horario();return{a:H.a,b:(dw===6&&S.cfg.cierraSab)?toMin(S.cfg.cierraSab):H.b}}
-async function autoAgendar(lista){if(_autoBusy||S.myPro||!S.db)return;if(!S.pros.length||!S.servs.length||!Array.isArray(S.clientas)){clearTimeout(S._autoT);S._autoT=setTimeout(()=>autoAgendar(lista),3000);return}_autoBusy=true;
+async function autoAgendar(lista){if(_autoBusy||S.myPro||!S.db)return;if(!S.pros.length||!S.servs.length||!S.cliLoaded){cliCargar();clearTimeout(S._autoT);S._autoT=setTimeout(()=>autoAgendar(lista),3000);return}_autoBusy=true;
   try{const ahora=Date.now();
     for(const s of lista){if(_autoFail[s.id])continue;
       const viejo=s.estado==="procesando"&&ahora-Date.parse(s.modificado||0)>120000;if(s.estado!=="nueva"&&!viejo)continue;
@@ -1036,7 +1042,7 @@ async function enviarWsp(c,k){const t=telNorm(c.telefono);if(!t){toast("Esta cli
   const up={modificado:new Date().toISOString()};if(k==="recordatorio")up.recordado=up.modificado;if(k==="confirmacion")up.avisado=up.modificado;
   try{for(const x of grupo)await S.db.doc("citas/"+x.id).update(up);if(grupo.length>1)toast("Un solo mensaje para sus "+grupo.length+" horas del día")}catch(e){fail(e)}}
 function citaPorId(id){return S.citasSem.find(c=>c.id===id)||S.citasMan.find(c=>c.id===id)||(S.webCitas||[]).find(c=>c.id===id)||(S.cli.hist||[]).find(c=>c.id===id)}
-function vDet(){const c=citaPorId(S.det);if(!c){S.det=null;return""}
+function vDet(){const c=citaPorId(S.det);if(!c){S.det=null;return""}cliCargar();
   const e=estTxt(c.estado);const cli=S.clientas.find(x=>x.id===c.clientaId);
   if(c.tipo==="bloqueo")return`<div class="sheet-top"><h3>Horario bloqueado</h3><button class="x" data-act="sheet-close" aria-label="Cerrar">×</button></div>
     <dl class="kv"><dt>Profesional</dt><dd>${esc(c.profNombre)}</dd><dt>Fecha</dt><dd>${esc(fechaLarga(c.fecha))}</dd><dt>Horario</dt><dd class="num">${esc(c.hora)} – ${fromMin(toMin(c.hora)+(Number(c.dur)||0))}</dd><dt>Motivo</dt><dd>${esc(c.motivo||"—")}</dd></dl>
@@ -1059,7 +1065,7 @@ function cobrarCita(c){const items={};(c.servicios||[]).forEach(s=>{if(S.servs.f
   S.det=null;S.tab="registrar";render();window.scrollTo(0,0)}
 
 /* ---------- Clientas ---------- */
-function vClientas(){const C=S.cli;const q=C.q.trim().toLowerCase(),dq=q.replace(/\D/g,"");
+function vClientas(){cliCargar();const C=S.cli;const q=C.q.trim().toLowerCase(),dq=q.replace(/\D/g,"");
   const lista=S.clientas.filter(c=>!q||String(c.nombre||"").toLowerCase().includes(q)||(dq.length>=3&&String(c.telefono||"").replace(/\D/g,"").includes(dq)));
   const sel=S.clientas.find(c=>c.id===C.sel);
   if(sel){const h=(C.hist||[]).slice().sort((a,b)=>(b.fecha+b.hora).localeCompare(a.fecha+a.hora));
@@ -1078,7 +1084,7 @@ function vClientas(){const C=S.cli;const q=C.q.trim().toLowerCase(),dq=q.replace
       <button class="btn" data-act="cli-guardar" data-id="${esc(sel.id)}">Guardar ficha</button></div>
     <div class="panel"><h2>Historial</h2>${!C.hist?`<p class="muted">Cargando…</p>`:h.length?`<div class="sel-list">${h.map(c=>{const e=estTxt(c.estado);return`<button class="pick" style="all:unset;cursor:pointer;display:grid;gap:2px;border-bottom:1px solid var(--line);padding:6px 0" data-act="ag-abrir" data-id="${esc(c.id)}"><span class="line"><b>${esc(fechaCorta(c.fecha))} ${esc(c.hora)}</b><span class="pill ${e[2]}">${esc(e[1])}</span></span><span class="muted" style="font-size:13px">${esc((c.servicios||[]).map(s=>s.nombre).join(", "))} · ${esc(c.profNombre)}</span></button>`}).join("")}</div>`:`<p class="muted">Sin citas aún.</p>`}
     ${fut.length?`<div class="note info">Próxima: ${esc(fechaCorta(fut[fut.length-1].fecha))} ${esc(fut[fut.length-1].hora)}</div>`:""}</div></div>`}
-  return`<div class="row-btns" style="justify-content:space-between;align-items:end"><div><h1>Clientas</h1><p class="muted">${S.clientas.length} registradas. Se crean solas al agendar.</p></div>
+  return`<div class="row-btns" style="justify-content:space-between;align-items:end"><div><h1>Clientas</h1><p class="muted">${S.cliLoaded?`${S.clientas.length} registradas. Se crean solas al agendar.`:"Cargando clientas…"}</p></div>
     <label for="cli-q" style="min-width:240px">Buscar<input id="cli-q" value="${esc(C.q)}" placeholder="Nombre o teléfono"></label></div>
   ${C.nuevo?`<div class="panel"><h2>Nueva clienta</h2><div class="fields"><label for="nc-nom">Nombre<input id="nc-nom"></label><label for="nc-tel">WhatsApp<input id="nc-tel" class="m" inputmode="tel"></label><div style="display:grid;align-items:end"><button class="btn" data-act="cli-crear">Crear</button></div></div></div>`:`<div><button class="btn sec" data-act="cli-nueva">+ Nueva clienta</button></div>`}
   ${lista.length?`<div class="tbl"><table style="min-width:520px"><thead><tr><th>Nombre</th><th>WhatsApp</th><th>Cumpleaños</th><th>Notas</th></tr></thead><tbody>${lista.map(c=>`<tr class="cli-row" data-act="cli-abrir" data-id="${esc(c.id)}"><td><b>${esc(c.nombre)}</b></td><td class="num">${esc(c.telefono||"—")}</td><td>${esc(c.cumple||"—")}</td><td class="muted">${esc(String(c.notas||"").slice(0,60))}</td></tr>`).join("")}</tbody></table></div>`
@@ -1136,7 +1142,7 @@ document.addEventListener("click",async ev=>{
   if(a==="cli-guardar"){const n=$("#cl-nom").value.trim();if(!n){toast("El nombre no puede quedar vacío");return}
     const cu={nombre:n,telefono:$("#cl-tel").value.trim(),correo:$("#cl-mail").value.trim(),cumple:$("#cl-cumple").value.trim(),notas:$("#cl-notas").value.trim(),modificado:new Date().toISOString()};await S.db.doc("clientas/"+id).update(cu);cliIdx(id,cu);toast("Ficha guardada");return}
   if(a==="cli-agendar"){const c=S.clientas.find(x=>x.id===id);S.tab="agenda";nuevaForm({cliId:id,fecha:S.agDia});window.scrollTo(0,0);return}
-  if(a==="sol-agendar"){const s=(S.sols||[]).find(x=>x.id===id);if(!s)return;const cli=S.clientas.find(c=>telNorm(c.telefono)&&telNorm(c.telefono)===telNorm(s.telefono));
+  if(a==="sol-agendar"){const s=(S.sols||[]).find(x=>x.id===id);if(!s)return;await cliListo();const cli=S.clientas.find(c=>telNorm(c.telefono)&&telNorm(c.telefono)===telNorm(s.telefono));
     if(s.fecha&&lunesDe(s.fecha)!==lunesDe(S.agDia)){S.agDia=s.fecha;subAgenda()}else if(s.fecha)S.agDia=s.fecha;S.tab="agenda";
     nuevaForm({pro:s.profId||undefined,fecha:s.fecha||S.agDia,hora:s.hora||"",items:(s.servicios||[]).filter(x=>S.servs.find(v=>v.id===x)),cliId:cli?cli.id:null,cliNom:cli?"":s.nombre,cliTel:cli?"":s.telefono,origen:((String(s.nota||"").match(/^\[origen:([a-z]+)\]/)||[])[1]&&ORIGENES.some(x=>x[0]===String(s.nota).match(/^\[origen:([a-z]+)\]/)[1]))?String(s.nota).match(/^\[origen:([a-z]+)\]/)[1]:"web",nota:String(s.nota||"").replace(/^\[origen:[a-z]+\]\s*/,"").replace(/\[cualq\]\s*/,""),solId:s.id});return}
   if(a==="sol-wsp"){const s=(S.sols||[]).find(x=>x.id===id);if(!s)return;const t=telNorm(s.telefono);if(!t){toast("El teléfono no es válido");return}
