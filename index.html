@@ -997,6 +997,7 @@ async function autoAgendar(lista){if(_autoBusy||S.myPro||!S.db)return;if(!S.pros
         if(!items.length||!s.fecha||!s.hora){await devolver("Falta el servicio, la fecha o la hora");continue}
         const q=await S.db.collection("citas").where("fecha","==",s.fecha).get();const dia=q.docs.map(d=>({id:d.id,...d.data()}));
         const apta=p=>!(p.noHace||[]).some(id=>(s.servicios||[]).includes(id)),cualq=/\[cualq\]/.test(String(s.nota||""));let cands=s.profId&&!cualq?S.pros.filter(p=>p.id===s.profId):S.pros.filter(p=>p.activo!==false&&p.web!==false&&apta(p));if(cualq&&s.profId)cands.sort((x,y)=>(y.id===s.profId)-(x.id===s.profId));
+        if(s.profId&&!cualq&&cands[0]&&!apta(cands[0])){await devolver(`${cands[0].nombre} no hace ese servicio: elige otra profesional`);continue}
         let pro=null,dur=60;
         for(const p of cands){const D=items.reduce((a,x)=>a+durDe(x,p.id),0)||60;const h=horPro(p,s.fecha),m=toMin(s.hora);
           if(!h||m<h.a||m+D>h.b)continue;if(choques({id:null,profId:p.id,fecha:s.fecha,hora:s.hora,dur:D},dia).length)continue;pro=p;dur=D;break}
