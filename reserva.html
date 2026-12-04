@@ -167,12 +167,22 @@ function vDatos(){const pro=(R.cat.profesionales||[]).find(p=>p.id===R.pro);
   <button class="cta" data-a="enviar" ${R.enviando?"disabled":""}>${R.enviando?"Enviando…":"Solicitar hora"}</button>
   <p class="muted" style="font-size:12.5px">Te enviamos la confirmación al correo que dejes y, si lo aceptas, te escribimos por WhatsApp para confirmar. Si no puedes asistir, avísanos con al menos 3 horas de anticipación. Usamos tu nombre, teléfono y correo solo para gestionar tu reserva en NÚASPA (LUZIA SpA); puedes pedir que los eliminemos escribiéndonos.</p>
   <button class="link" data-a="paso" data-v="2">← Cambiar día u hora</button></div>`}
-function vHecho(){const h=R.hecho,w=telNorm(R.cat.whatsapp);
-  const txt=`Hola! Acabo de reservar hora por la web: ${fLarga(h.fecha)} a las ${h.hora}, ${h.servicios}. Mi nombre es ${h.nombre}.`;
-  return`<div class="card done"><div class="ico" aria-hidden="true">✓</div><h2>¡Tu hora quedó reservada!</h2>
-  <p style="margin:0">Te esperamos el <b>${esc(fLarga(h.fecha))} a las ${esc(h.hora)}</b>: ${esc(h.servicios)}.</p>
-  <p class="muted">${h.mail?`Te enviamos la confirmación a <b>${esc(h.mail)}</b>. `:"Esta pantalla es tu confirmación: no necesitas reservar de nuevo. "}Si necesitas cambiarla o cancelarla, escríbenos por WhatsApp.</p>
-  ${w?`<a class="wsp" href="https://wa.me/${w}?text=${encodeURIComponent(txt)}" target="_blank" rel="noopener">Escribirnos por WhatsApp</a>`:""}
+function calIcs(h){const p=n=>String(n).padStart(2,"0"),d=h.fecha.replace(/-/g,""),[H,M]=h.hora.split(":").map(Number),e=H*60+M+(Number(h.dur)||60);
+  const ini=d+"T"+p(H)+p(M)+"00",fin=d+"T"+p(Math.floor(e/60))+p(e%60)+"00",tit="Hora en NÚASPA: "+h.servicios,dir=R.cat.direccion||"NÚASPA";
+  return{ini,fin,tit,dir,g:"https://calendar.google.com/calendar/render?action=TEMPLATE&text="+encodeURIComponent(tit)+"&dates="+ini+"/"+fin+"&ctz=America/Santiago&location="+encodeURIComponent(dir)+"&details="+encodeURIComponent("Reservada en reserva.nuaspa.cl"+(h.pro?" con "+h.pro:"")),
+  ics:"data:text/calendar;charset=utf-8,"+encodeURIComponent(["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//NUASPA//Reserva//ES","BEGIN:VEVENT","UID:"+ini+"-"+Math.random().toString(36).slice(2)+"@nuaspa.cl","DTSTAMP:"+new Date().toISOString().replace(/[-:]/g,"").slice(0,15)+"Z","DTSTART;TZID=America/Santiago:"+ini,"DTEND;TZID=America/Santiago:"+fin,"SUMMARY:"+tit,"LOCATION:"+dir,"BEGIN:VALARM","TRIGGER:-PT3H","ACTION:DISPLAY","DESCRIPTION:Tu hora en NÚASPA","END:VALARM","END:VEVENT","END:VCALENDAR"].join("\r\n"))}}
+function vHecho(){const h=R.hecho,w=telNorm(R.cat.whatsapp),c=calIcs(h);
+  const txt=`Hola! Tengo hora reservada por la web: ${fLarga(h.fecha)} a las ${h.hora}, ${h.servicios}. Mi nombre es ${h.nombre}. Quiero cambiarla o cancelarla.`;
+  return`<div class="card done"><div class="ico" aria-hidden="true">✓</div><h2>¡Listo! Tu hora quedó agendada</h2>
+  <div style="width:100%;box-sizing:border-box;border:1px solid var(--line,#e5dccd);border-radius:14px;padding:14px 16px;text-align:left;display:grid;gap:6px;background:var(--soft,#f7f1e8)">
+  <div style="font-size:20px;font-weight:700;line-height:1.25">${esc(fLarga(h.fecha))}</div>
+  <div style="font-size:28px;font-weight:700;color:var(--gold-d)">${esc(h.hora)} hrs</div>
+  <div>${esc(h.servicios)}</div>${h.pro?`<div>Con <b>${esc(h.pro)}</b></div>`:""}${R.cat.direccion?`<div class="muted">${esc(R.cat.direccion)}</div>`:""}</div>
+  <p style="margin:4px 0 0;font-weight:600">No necesitas escribirnos ni reservar de nuevo: tu hora ya está en nuestra agenda.</p>
+  <p class="muted" style="margin:0">${h.mail?`Te enviamos la confirmación a <b>${esc(h.mail)}</b>. Si no la ves, revisa la carpeta de spam o promociones.`:"Guarda esta pantalla (captura) o agrégala a tu calendario: esta es tu confirmación."}</p>
+  <a class="cta" style="display:block;text-decoration:none;box-sizing:border-box" href="${c.g}" target="_blank" rel="noopener">Agregar a Google Calendar</a>
+  <a class="link" href="${c.ics}" download="hora-nuaspa.ics">Agregar al calendario del iPhone u Outlook</a>
+  ${w?`<p class="muted" style="margin:8px 0 0;font-size:13.5px">¿Necesitas cambiarla o cancelarla? <a href="https://wa.me/${w}?text=${encodeURIComponent(txt)}" target="_blank" rel="noopener">Escríbenos por WhatsApp</a>, con al menos 3 horas de anticipación.</p>`:""}
   <button class="link" data-a="otra">Pedir otra hora</button></div>`}
 function vPrecios(){const C=cats();
   return`<div class="card pl">${C.map(c=>`<h2>${esc(c)}</h2><div>${(R.cat.servicios||[]).filter(s=>s.categoria===c).map(s=>`<div class="row"><span>${esc(s.nombre)}</span><small>${Number(s.duracion)||60} min</small><b>${clp(s.precio)}</b></div>`).join("")}</div>`).join("")}
@@ -207,7 +217,7 @@ document.addEventListener("click",async e=>{const b=e.target.closest("[data-a]")
       const doc={nombre:nom.slice(0,80),telefono:tel.slice(0,20),servicios:R.items.slice(0,6),profId:pid,fecha:R.fecha,hora:R.hora,nota:((canal?"[origen:"+canal+"] ":"")+cq+(mail?"[correo:"+mail+"] ":"")+(R.waOk?"[wa:si] ":"")+R.nota.trim()).slice(0,300),estado:"nueva",creado:firebase.firestore.FieldValue.serverTimestamp()};
       const ref=await db.collection("solicitudes").add(doc);
       try{fetch("https://surcaja-nuaspa.netlify.app/api/reserva-web",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:ref.id}),keepalive:true}).catch(()=>{})}catch(e){}
-      R.hecho={mail,nombre:nom,tel,fecha:R.fecha,hora:R.hora,servicios:sel().map(s=>s.nombre).join(", ")};
+      R.hecho={mail,nombre:nom,tel,fecha:R.fecha,hora:R.hora,servicios:sel().map(s=>s.nombre).join(", "),dur:dur(),pro:((R.cat.profesionales||[]).find(p=>p.id===R.pro)||{}).nombre||""};
     }catch(err){R.error="No pudimos enviar tu solicitud. Revisa tu conexión e intenta de nuevo, o escríbenos por WhatsApp."}
     R.enviando=false;render();window.scrollTo({top:0,behavior:"smooth"});return}
 });
