@@ -101,7 +101,7 @@ tr:last-child td{border-bottom:0}
 .kpi b{font-family:var(--f-mono);font-size:20px;font-variant-numeric:tabular-nums}
 .empty{border:1.5px dashed var(--line);border-radius:0;padding:28px;text-align:center;display:grid;gap:8px;justify-items:center;color:var(--muted)}
 .empty strong{color:var(--ink);font-size:17px}
-.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:0;font-weight:600;z-index:20;max-width:calc(100% - 32px)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:0;font-weight:600;z-index:60;max-width:calc(100% - 32px)}
 .status{font-size:12px;color:var(--muted)}
 .cmp td.n{min-width:110px}
 /* ---- Agenda ---- */
@@ -330,7 +330,7 @@ function subDia(){
   if(!S.db)return;
   if(S.unsubDia)S.unsubDia();if(S.unsubCierre)S.unsubCierre();if(S.unsubMp)S.unsubMp();
   if(!S.myPro)S.unsubMp=S.db.doc("mp/"+S.dia).onSnapshot(s=>{S.mpDia=s.exists?s.data():null;render()},err);
-  S.unsubDia=(S.myPro?S.db.collection("registros").where("fecha","==",S.dia).where("profId","==",S.myPro):S.db.collection("registros").where("fecha","==",S.dia)).onSnapshot(q=>{S.regsDia=q.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>String(a.creado).localeCompare(String(b.creado)));render()},err);
+  S.unsubDia=(S.myPro?S.db.collection("registros").where("fecha","==",S.dia).where("profId","==",S.myPro):S.db.collection("registros").where("fecha","==",S.dia)).onSnapshot(q=>{S.regsDia=q.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>String(a.creado).localeCompare(String(b.creado)));render();if(S.dia===ymd(new Date()))setTimeout(ptRecuperar,1500)},err);
   if(S.unsubGc)S.unsubGc();if(!S.myPro)S.unsubGc=S.db.collection("giftcards").where("fechaVenta","==",S.dia).onSnapshot(q=>{S.gcDia=q.docs.map(d=>({id:d.id,...d.data()}));render()},()=>{});
   if(!S.myPro)S.unsubCierre=S.db.doc("cierres/"+S.dia).onSnapshot(s=>{S.cierreDia=s.exists?s.data():null;render()},err);
 }
@@ -1033,7 +1033,7 @@ function vSols(){const L=S.sols||[];if(!L.length)return"";
 function wspModo(){try{return localStorage.getItem("wspModo")||"app"}catch(e){return"app"}}
 function abrirWsp(t,m){const u=wspModo()==="web"?"https://web.whatsapp.com/send?phone="+t+"&text="+encodeURIComponent(m):"https://wa.me/"+t+"?text="+encodeURIComponent(m);
   if(wspModo()==="web"){window.open(u,"wspweb")}else window.open(u,"_blank","noopener")}
-async function enviarWsp(c,k){const t=telNorm(c.telefono);if(!t){toast("Esta clienta no tiene WhatsApp registrado");return}
+async function enviarWsp(c,k){let t=telNorm(c.telefono);if(!t&&c.clientaId){const cf=(S.clientas||[]).find(x=>x.id===c.clientaId);if(cf)t=telNorm(cf.telefono)}if(!t){toast("Esta clienta no tiene WhatsApp en su ficha. Agrégalo en Clientas y vuelve a intentar.");return}
   let grupo=[c];
   if(k==="recordatorio"||k==="confirmacion"){const vistos={};grupo=[].concat(S.citasSem||[],S.citasMan||[],[c]).filter(x=>{if(!x||vistos[x.id])return false;vistos[x.id]=1;return x.fecha===c.fecha&&(x.tipo||"cita")!=="bloqueo"&&x.estado!=="cancelada"&&((c.clientaId&&x.clientaId===c.clientaId)||telNorm(x.telefono)===t)}).sort((a,b)=>String(a.hora).localeCompare(String(b.hora)))}
   if(grupo.length>1){const nom=String(c.clientaNombre||"").split(" ")[0]||"";const local=S.cfg.local||"NÚASPA";const dir=S.cfg.direccion?` en ${S.cfg.direccion}`:"";
@@ -1333,8 +1333,16 @@ async function cobrarPoint(){const sel=S.sel,pro=proX(sel.pro);if(S.point)return
   const ref="sc"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
   S.point={estado:"enviando",total,ref,lineas};render();
   try{const o=await mpApi("/orders",{method:"POST",body:JSON.stringify({amount:total,ref,terminal_id:S.cfg.pointTerminal,description:nombres.slice(0,150),taxes:[{payer_condition:"payment_taxable_iva"}]})});
-    S.point=Object.assign(S.point,{estado:"en_maquina",orderId:o.id,mpSt:o.status||"created",t0:Date.now()});render();pollPoint(o.id)}
+    S.point=Object.assign(S.point,{estado:"en_maquina",orderId:o.id,mpSt:o.status||"created",t0:Date.now()});ptGuardar(S.point);render();pollPoint(o.id)}
   catch(e){S.point={estado:"error",titulo:"No se pudo enviar el cobro a la máquina",msg:e.red?(e.envio?"Se cortó internet justo al enviar el cobro. Mira la máquina: si el cobro apareció, cancélalo ahí; después revisa el wifi y vuelve a tocar Cobrar.":"Este equipo perdió la conexión a internet un momento y el cobro no salió (no se cobró nada). Revisa el wifi o los datos y vuelve a tocar Cobrar.")+" Si sigue igual, cobra como siempre en la máquina y registra el voucher.":(e.status===409?"La cuenta de Mercado Pago aún no está conectada. ":"")+e.message+". Puedes cobrar como siempre y registrar el voucher."};render()}}
+const PT_KEY="surcajaPointPend";
+function ptGuardar(P){try{localStorage.setItem(PT_KEY,JSON.stringify({orderId:P.orderId,total:P.total,ref:P.ref,lineas:P.lineas,t0:P.t0}))}catch(e){}}
+function ptBorrar(){try{localStorage.removeItem(PT_KEY)}catch(e){}}
+function ptRecuperar(n){if(ptRecuperar.hecho)return;if(S.point||!S.db||!S.pros.length||!S.servs.length||!S.regsDia){if((n||0)<20)setTimeout(()=>ptRecuperar((n||0)+1),1500);return}let p=null;try{p=JSON.parse(localStorage.getItem(PT_KEY)||"null")}catch(e){}
+  ptRecuperar.hecho=true;if(!p||!p.orderId)return;if(Date.now()-(+p.t0||0)>36*3600e3){ptBorrar();return}
+  if((S.regsDia||[]).some(r=>r.mpOrderId===p.orderId)){ptBorrar();return}
+  S.point={estado:"en_maquina",orderId:p.orderId,total:p.total,ref:p.ref,lineas:p.lineas||[],t0:Date.now(),mpSt:"created",recuperado:true};
+  toast("Revisando un cobro con la máquina que quedó sin confirmar…");render();pollPoint(p.orderId)}
 async function pollPoint(id){const t0=Date.now();
   while(S.point&&S.point.orderId===id&&Date.now()-t0<11*60e3){await new Promise(r=>setTimeout(r,2500));
     let o;try{o=await mpApi("/orders/"+id)}catch(e){if(S.point&&S.point.orderId===id){S.point.errN=(S.point.errN||0)+1;S.point.errMsg=String(e.message||e);render()}continue}
@@ -1343,16 +1351,18 @@ async function pollPoint(id){const t0=Date.now();
     if(st==="processed"){S.point.estado="pagado";render();
       const op=String(pay.reference_id||pay.id||id),tip=Math.round(Number(pay.tip_amount)||0),mp={mpOrderId:id,mpPaymentId:String(pay.id||""),mpEstado:st,cobroIntegrado:true,mpMonto:Number(S.point.total)};
       const L=S.point.lineas||[];
+      if(S.point.recuperado&&(S.regsDia||[]).some(r=>r.mpOrderId===id)){ptBorrar();S.point=null;render();return}
+      if(S.point.recuperado&&L[0])S.sel=Object.assign({pro:null,items:{},cobrado:null,manual:false,propina:"",medio:"tarjeta",op:"",nota:""},JSON.parse(JSON.stringify(L[0])),{medio:"tarjeta",nota:((L[0].nota||"")+" Cobro recuperado: la pantalla se cerró antes de la confirmación.").trim()});
       if(L.length<=1){S.sel.op=op;S.sel.propina=String(tip);S.sel.mp=mp;await guardar()}
       else{const tot=L.reduce((a,l)=>a+lineaVenta(l),0);let rest=tip;
         for(let i=0;i<L.length;i++){const l=L[i];const pr=i===L.length-1?rest:Math.round(tip*lineaVenta(l)/(tot||1));rest-=pr;
           S.sel=Object.assign({},l,{medio:"tarjeta",op,propina:String(pr),mp:Object.assign({},mp,{cobroConjunto:true,lineasConjunto:L.length}),okOp:true,
             nota:((l.nota||"")+" Cobro conjunto ("+L.length+" servicios, un voucher)"+(tip?", propina repartida en proporción al servicio":"")+".").trim()});
           await guardar()}}
-      S.combo=[];S.point=null;render();return}
+      ptBorrar();S.combo=[];S.point=null;render();return}
     if(["canceled","expired","failed","refunded","action_required"].includes(st)){
       const T={canceled:"Cobro cancelado",expired:"El cobro venció sin pago",failed:"El pago fue rechazado",refunded:"El pago fue devuelto",action_required:"La máquina pide revisar el pago"};
-      S.point={estado:"error",titulo:T[st],msg:(pay.status_detail||o.status_detail||"")+". El servicio no se guardó; puedes intentar de nuevo."};render();return}
+      ptBorrar();S.point={estado:"error",titulo:T[st],msg:(pay.status_detail||o.status_detail||"")+". El servicio no se guardó; puedes intentar de nuevo."};render();return}
     if(!["created","at_terminal","processed"].includes(st)){S.point={estado:"error",titulo:"Estado inesperado del cobro: "+st,msg:(o.status_detail||"")+". Revisa la máquina antes de cobrar de nuevo."};render();return}}
   if(S.point&&S.point.orderId===id){S.point={estado:"error",titulo:"No llegó la confirmación del pago",msg:"Revisa la máquina antes de cobrar de nuevo, para no cobrar dos veces."};render()}}
 async function cancelarPoint(){const P=S.point;if(!P||!P.orderId)return;
