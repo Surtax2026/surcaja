@@ -1,0 +1,210 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Tu boleta de honorarios paso a paso</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=PT+Sans:wght@400;700&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+/* Layout: una tarjeta por paso — instrucción arriba, "pantalla" ilustrada abajo, avance con botones grandes para el celular */
+:root{
+--bg:#F7F1EA; --surface:#ffffff; --ink:#2A2420; --muted:#6E6258; --line:#E6DCCF;
+--navy:#6F4A26; --navy-ink:#ffffff; --teal:#8A6A2E; --teal-soft:#F3EAD9;
+--amber:#9a5b0e; --amber-soft:#FBEFDC; --red:#a3312f; --red-soft:#f8e3e2;
+--screen:#FBF8F4; --screen-bar:#EFE6DA; --hl:#C9A15A;
+--f-display:"Playfair Display",Georgia,"Times New Roman",serif;
+--f-body:"PT Sans","Segoe UI",Calibri,Arial,sans-serif;
+--f-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+--bg:#1B1612; --surface:#26201A; --ink:#F2EBE3; --muted:#BDAE9C; --line:#3A3027;
+--navy:#D9B77E; --navy-ink:#1B1612; --teal:#D9B77E; --teal-soft:#2F271F;
+--amber:#f0b260; --amber-soft:#3a2c17; --red:#f08b88; --red-soft:#3d1f1f;
+--screen:#211B16; --screen-bar:#2F271F; --hl:#D9B77E; color-scheme:dark}}
+:root[data-theme="dark"]{
+--bg:#1B1612; --surface:#26201A; --ink:#F2EBE3; --muted:#BDAE9C; --line:#3A3027;
+--navy:#D9B77E; --navy-ink:#1B1612; --teal:#D9B77E; --teal-soft:#2F271F;
+--amber:#f0b260; --amber-soft:#3a2c17; --red:#f08b88; --red-soft:#3d1f1f;
+--screen:#211B16; --screen-bar:#2F271F; --hl:#D9B77E; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:17px/1.55 var(--f-body);margin:0}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--surface)}
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--surface);border-bottom:1px solid var(--line);
+padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.top-in{max-width:760px;margin:0 auto;padding-block:10px;display:grid;gap:8px}
+.brand{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.brand img{display:block;height:40px;width:auto}
+.brand b{font:700 15px var(--f-display);letter-spacing:.14em;color:var(--navy)}
+.top{border-bottom:2px solid var(--navy)!important}
+.brand span{font-size:13px;color:var(--muted)}
+.prog{display:flex;gap:4px}
+.prog button{flex:1;height:8px;border-radius:4px;border:0;background:var(--line);cursor:pointer;padding:0}
+.prog button.done{background:var(--teal)}
+.prog button.cur{background:var(--navy)}
+main{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:18px 120px}
+.card{max-width:760px;margin:0 auto;display:grid;gap:16px}
+.eyebrow{font:700 13px var(--f-body);letter-spacing:.08em;text-transform:uppercase;color:var(--teal)}
+h1{font:700 clamp(26px,6vw,36px)/1.12 var(--f-display);margin:0;text-wrap:balance;color:var(--navy)}
+.say{font-size:18px;margin:0;max-width:62ch}
+.say b{color:var(--navy)}
+.list{margin:0;padding:0;list-style:none;display:grid;gap:10px}
+.list li{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:grid;grid-template-columns:28px 1fr;gap:10px;align-items:start}
+.list li i{font-style:normal;width:28px;height:28px;border-radius:50%;background:var(--teal-soft);color:var(--teal);font-weight:700;display:flex;align-items:center;justify-content:center}
+.note{border-radius:12px;padding:12px 14px;font-size:16px}
+.note.tip{background:var(--amber-soft)} .note.tip b{color:var(--amber)}
+.note.no{background:var(--red-soft)} .note.no b{color:var(--red)}
+.note.ok{background:var(--teal-soft)} .note.ok b{color:var(--teal)}
+/* pantalla ilustrada */
+.screen{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--screen);position:relative}
+.screen .bar{background:var(--screen-bar);padding:8px 12px;display:flex;gap:8px;align-items:center;font:500 13px var(--f-mono);color:var(--muted);min-width:0}
+.screen .bar .dots{display:flex;gap:5px;flex:none}.screen .bar .dots i{width:9px;height:9px;border-radius:50%;background:var(--line);display:block}
+.screen .bar .url{background:var(--surface);border-radius:6px;padding:3px 10px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.screen .tag{position:absolute;right:10px;bottom:8px;font-size:11px;color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
+.screen .body{padding:16px 16px 30px;display:grid;gap:8px}
+.s-nav{display:flex;gap:18px;flex-wrap:wrap;font-weight:700;color:var(--muted);font-size:15px;border-bottom:1px solid var(--line);padding-bottom:10px}
+.s-title{font:700 18px var(--f-display);color:var(--ink);margin:4px 0}
+.s-row{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:15px;color:var(--muted)}
+.s-row.sub{margin-left:16px;border-style:dashed}
+.s-field{display:grid;gap:3px;font-size:13px;color:var(--muted);font-weight:700}
+.s-field div{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:9px 11px;font:500 15px var(--f-mono);color:var(--ink);min-height:40px}
+.s-radio{display:flex;gap:16px;flex-wrap:wrap;font-size:15px;color:var(--ink)}
+.s-radio span::before{content:"";display:inline-block;width:14px;height:14px;border-radius:50%;border:2px solid var(--muted);margin-right:6px;vertical-align:-2px}
+.s-radio span.on::before{background:var(--teal);border-color:var(--teal);box-shadow:inset 0 0 0 2px var(--surface)}
+.s-btn{justify-self:start;background:var(--navy);color:var(--navy-ink);border-radius:8px;padding:9px 16px;font-weight:700;font-size:15px}
+.hl{outline:3px solid var(--hl);outline-offset:3px;border-radius:8px;color:var(--ink)!important;animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{outline-color:transparent}}
+@media (prefers-reduced-motion:reduce){.hl{animation:none}}
+.s-total{display:grid;grid-template-columns:1fr auto;gap:4px 16px;font-size:15px;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.s-total b{font-family:var(--f-mono);text-align:right;font-variant-numeric:tabular-nums}
+/* calculadora */
+.calc{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:10px}
+.calc label{display:grid;gap:4px;font-weight:700;font-size:15px}
+.calc input{font:500 20px var(--f-mono);padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);width:100%}
+.calc .res{display:grid;grid-template-columns:1fr auto;gap:6px 16px;font-size:16px}
+.calc .res b{font-family:var(--f-mono);text-align:right;font-variant-numeric:tabular-nums}
+.calc .res .fin{color:var(--teal);font-size:18px}
+.copy{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.copy code{font:500 16px var(--f-mono);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:6px 10px;user-select:all;overflow-wrap:anywhere}
+.mini{font:700 14px var(--f-body);border:1px solid var(--line);background:var(--surface);color:var(--navy);border-radius:8px;padding:6px 12px;cursor:pointer}
+/* navegación */
+.navb{position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--line);z-index:6;
+padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:10px calc(10px + env(safe-area-inset-bottom,0px))}
+.navb-in{max-width:760px;margin:0 auto;display:flex;gap:10px;align-items:center}
+.btn{font:700 17px var(--f-body);border:0;border-radius:12px;padding:13px 20px;cursor:pointer;background:var(--navy);color:var(--navy-ink);min-height:50px}
+.btn.sec{background:var(--bg);color:var(--ink);border:1px solid var(--line)}
+.btn:disabled{opacity:.4;cursor:default}
+.navb .count{margin:0 auto;color:var(--muted);font-size:15px;white-space:nowrap}
+button:focus-visible,input:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(86px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:700;z-index:20}
+</style>
+<div class="top"><div class="top-in">
+<div class="brand"><img src="logo-nua.png" alt="NÚASPA" width="300" height="78"><span>Tu boleta de honorarios · con el apoyo de Surtax</span></div>
+<div class="prog" id="prog" aria-label="Avance"></div>
+</div></div>
+<main><div class="card" id="card" aria-live="polite"></div></main>
+<div class="navb"><div class="navb-in">
+<button class="btn sec" id="prev" type="button">Atrás</button>
+<span class="count" id="count"></span>
+<button class="btn" id="next" type="button">Siguiente</button>
+</div></div>
+<div class="toast" id="toast" hidden></div>
+<script>
+(function(){
+"use strict";
+const RUT="78.520.581-2", RET=0.1525;
+const clp=n=>"$"+Math.round(n||0).toLocaleString("es-CL");
+const scr=(url,inner)=>`<div class="screen" aria-label="Ilustración de la pantalla"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="url">${url}</span></div><div class="body">${inner}</div><span class="tag">Ilustración</span></div>`;
+const nav=hl=>`<div class="s-nav"><span>Mi Sii</span><span class="${hl==="so"?"hl":""}">Servicios online ▾</span><span>Contáctanos</span><span>Ayudas</span></div>`;
+const STEPS=[
+{k:"Antes de empezar",t:"Tu boleta de honorarios, desde cero",html:()=>`
+<p class="say">Una vez al mes le emites <b>una sola boleta</b> a LUZIA SpA (NÚASPA) por tus comisiones del mes. Toma unos 10 minutos y se hace en la página del <b>Servicio de Impuestos Internos (SII)</b>. Te llevamos de la mano, pantalla por pantalla.</p>
+<ul class="list">
+<li><i>1</i><span><b>Tu RUT y tu clave tributaria.</b> Es la clave del SII. Si no la tienes o no la recuerdas, se obtiene o recupera en sii.cl (o en una oficina del SII con tu cédula).</span></li>
+<li><i>2</i><span><b>Inicio de actividades</b> como trabajadora independiente. Sin eso el SII no te deja emitir boletas. Si no lo tienes, avísale a Francisca.</span></li>
+<li><i>3</i><span><b>Tu liquidación del mes</b>, que te envía Francisca. Ahí está el monto exacto de tu boleta.</span></li>
+<li><i>4</i><span>Un <b>computador o celular</b> con internet. En computador es más cómodo.</span></li>
+</ul>
+<div class="note no"><b>Tu clave es solo tuya.</b> No se la des a nadie: ni al salón, ni a Surtax, ni a compañeras.</div>`},
+{k:"Paso 1",t:"Entra a sii.cl",html:()=>`
+<p class="say">Abre el navegador (Chrome, Safari) y escribe <b>sii.cl</b> en la barra de direcciones. Revisa que la dirección termine en <b>sii.cl</b> antes de escribir tu clave.</p>
+${scr(`<span class="hl">www.sii.cl</span>`,`${nav()}<div class="s-title">Página de inicio del SII</div><div class="s-row">Noticias, trámites destacados…</div>`)}
+<div class="note tip"><b>Ojo:</b> no entres desde enlaces que te lleguen por correo o mensaje. Escribe tú la dirección.</div>`},
+{k:"Paso 2",t:"Abre “Servicios online”",html:()=>`
+<p class="say">Arriba, en el menú, toca <b>Servicios online</b>. Se abre una lista con todos los trámites.</p>
+${scr("www.sii.cl",`${nav("so")}<div class="s-row">Clave tributaria…</div><div class="s-row">RUT, Inicio de Actividades…</div><div class="s-row">…</div>`)}`},
+{k:"Paso 3",t:"Elige “Boletas de honorarios electrónicas”",html:()=>`
+<p class="say">En la lista de servicios, busca y toca <b>Boletas de honorarios electrónicas</b>.</p>
+${scr("www.sii.cl/servicios_online",`${nav()}<div class="s-title">Servicios online</div><div class="s-row">Factura electrónica</div><div class="s-row">Boleta de ventas y servicios electrónica</div><div class="s-row hl">Boletas de honorarios electrónicas</div><div class="s-row">Impuestos mensuales</div>`)}
+<div class="note tip"><b>Cuidado con la confusión:</b> “Boleta de ventas y servicios” es otra cosa. La tuya es la de <b>honorarios</b>.</div>`},
+{k:"Paso 4",t:"Toca “Emisor de boleta de honorarios”",html:()=>`
+<p class="say">Aparecen varias opciones. Elige <b>Emisor de boleta de honorarios</b>, porque tú eres quien emite la boleta.</p>
+${scr("www.sii.cl/servicios_online · Boletas de honorarios electrónicas",`${nav()}<div class="s-title">Boletas de honorarios electrónicas</div><div class="s-row hl">Emisor de boleta de honorarios</div><div class="s-row">Boleta de prestación de servicios de terceros electrónica</div><div class="s-row">Cotizaciones previsionales</div>`)}`},
+{k:"Paso 5",t:"Abre “Emitir boleta…” y elige “Por contribuyente”",html:()=>`
+<p class="say">Toca <b>Emitir boleta de honorarios electrónica</b>. Se despliegan opciones: elige <b>Por contribuyente</b>.</p>
+${scr("www.sii.cl/servicios_online · Emisor de boleta de honorarios",`<div class="s-title">Emisor de boleta de honorarios</div><div class="s-row">Emitir boleta de honorarios electrónica ▾</div><div class="s-row sub hl">Por contribuyente</div><div class="s-row sub">Por contribuyente con datos usados anteriormente</div><div class="s-row">Consultas sobre boletas de honorarios electrónicas</div><div class="s-row">Anulación y observación de boletas emitidas</div>`)}
+<div class="note ok"><b>Desde el segundo mes:</b> usa <b>“Por contribuyente con datos usados anteriormente”</b>. Te deja los datos de LUZIA ya escritos y solo cambias el mes y el monto.</div>`},
+{k:"Paso 6",t:"Ingresa con tu RUT y tu clave",html:()=>`
+<p class="say">El SII te pide identificarte. Escribe <b>tu RUT</b> y <b>tu clave tributaria</b> y toca <b>Ingresar</b>.</p>
+${scr("zeusr.sii.cl · Autenticación",`<div class="s-title">Identifícate</div><div class="s-field">RUT<div>tu RUT, ej. 12.345.678-9</div></div><div class="s-field">Clave tributaria<div>••••••••</div></div><div class="s-btn hl">Ingresar</div>`)}
+<div class="note tip"><b>Si no te deja entrar:</b> usa “¿Olvidaste tu clave?” en esa misma pantalla. Si dice que no tienes inicio de actividades, detente y avísale a Francisca.</div>`},
+{k:"Paso 7",t:"Elige quién hace la retención: el receptor",html:()=>`
+<p class="say">Lo primero que pregunta el formulario es <b>quién retiene</b> el impuesto. Marca la opción del <b>receptor</b>: así LUZIA paga tu 15,25% al SII a tu nombre.</p>
+${scr("Emisión de boleta de honorarios",`<div class="s-title">Boleta de honorarios electrónica</div><div class="s-field">Retención a cargo de<div class="s-radio"><span class="on hl">Receptor</span><span>Contribuyente</span></div></div>`)}
+<div class="note no"><b>No elijas “Contribuyente” ni “sin retención”.</b> Si lo haces, ese impuesto lo tendrías que pagar tú después.</div>`},
+{k:"Paso 8",t:"Escribe los datos de LUZIA",html:()=>`
+<p class="say">En <b>RUT del receptor</b> escribe el de la sociedad. Al hacerlo, el SII completa solo el nombre: debe decir <b>LUZIA SpA</b>.</p>
+<div class="copy"><code id="rut">${RUT}</code><button class="mini" type="button" data-copy="${RUT}">Copiar RUT</button></div>
+${scr("Emisión de boleta de honorarios",`<div class="s-field">RUT del receptor<div class="hl">${RUT}</div></div><div class="s-field">Nombre o razón social<div>LUZIA SpA</div></div><div class="s-field">Domicilio<div>Av. Cristóbal Colón 6555, local 9, Las Condes</div></div>`)}
+<div class="note tip"><b>Si sale otro nombre</b>, borra el RUT y vuelve a escribirlo. Aunque el salón se llame NÚASPA, la boleta va a <b>LUZIA SpA</b>.</div>`},
+{k:"Paso 9",t:"Describe el servicio y escribe el monto",html:()=>`
+<p class="say">En la <b>descripción</b> pon qué hiciste y de qué mes. En el <b>valor</b> pon tu <b>comisión del mes</b>, la de tu liquidación. <b>Sin propinas.</b></p>
+<div class="copy"><code id="glosa">Servicios de manicure y pedicure prestados en NÚASPA, mes de noviembre 2026</code><button class="mini" type="button" data-copy-el="glosa">Copiar</button></div>
+${scr("Emisión de boleta de honorarios",`<div class="s-field">Descripción de la prestación<div class="hl">Servicios de … prestados en NÚASPA, mes de …</div></div><div class="s-field">Valor<div class="hl">tu comisión del mes</div></div>`)}
+<div class="calc"><label for="monto">Prueba con tu comisión del mes<input id="monto" inputmode="numeric" value="${fmtIn(window.__m||500000)}"></label>
+<div class="res" id="res"></div></div>
+<div class="note tip"><b>Cambia los servicios</b> por los tuyos (depilación, pestañas…) y el mes por el que corresponde.</div>`},
+{k:"Paso 10",t:"Revisa los totales y emite",html:()=>`
+<p class="say">Antes de emitir, el SII te muestra un resumen. Compáralo con tu liquidación: el <b>total</b>, la <b>retención</b> y el <b>líquido</b> deben ser los mismos. Si todo está bien, toca <b>Emitir</b> y confirma.</p>
+${scr("Emisión de boleta de honorarios · revisión",`<div class="s-total"><span>Total honorarios</span><b>${clp(cur())}</b><span>Impuesto retenido (15,25%)</span><b>${clp(Math.round(cur()*RET))}</b><span>Total líquido</span><b>${clp(cur()-Math.round(cur()*RET))}</b></div><div class="s-btn hl">Emitir boleta</div>`)}
+<div class="note no"><b>Si algo no coincide, no emitas.</b> Vuelve atrás y corrige, o pregúntale a Francisca.</div>`},
+{k:"Paso 11",t:"Guarda tu boleta y envíasela a Francisca",html:()=>`
+<p class="say">Listo: el SII te muestra la boleta emitida. Descárgala o sácale una foto y <b>envíasela a Francisca</b> por WhatsApp. El SII también tiene la opción de enviarla por correo.</p>
+${scr("Boleta de honorarios electrónica emitida",`<div class="s-title">Boleta N° …</div><div class="s-row">Receptor: LUZIA SpA · ${RUT}</div><div class="s-row">Total ${clp(cur())} · Retención ${clp(Math.round(cur()*RET))}</div><div class="s-btn hl">Enviar por correo / Descargar</div>`)}
+<div class="note ok"><b>¿Cuándo te pagan?</b> Dentro de 3 días hábiles desde que Francisca recibe tu boleta: el líquido de la boleta, más todas tus propinas del mes aparte.</div>`},
+{k:"Si algo salió mal",t:"¿Te equivocaste? Tiene arreglo",html:()=>`
+<ul class="list">
+<li><i>!</i><span><b>No emitas una segunda boleta encima.</b> Primero hay que anular la que tiene el error.</span></li>
+<li><i>!</i><span>La anulación está en el mismo lugar del paso 5: <b>Anulación y observación de boletas emitidas</b>.</span></li>
+<li><i>!</i><span>Avísale a Francisca o a Surtax antes de anular. Te ayudamos a hacerlo y a emitir la correcta.</span></li>
+</ul>
+<div class="note tip"><b>Los errores más comunes:</b> sumar las propinas, elegir que retiene el contribuyente, emitir una boleta por cada servicio o poner otro RUT.</div>
+<div class="note ok"><b>¿Dudas?</b> Jorge Sandoval Paiva, Surtax · <span style="user-select:all">+56 9 9078 7753</span></div>`}
+];
+function fmtIn(n){return Math.round(n).toLocaleString("es-CL")}
+function cur(){return window.__m||500000}
+let i=0;try{const s=+localStorage.getItem("bh-paso");if(s>=0&&s<STEPS.length)i=s}catch(e){}
+const $=s=>document.querySelector(s);
+function calc(){const r=$("#res");if(!r)return;const m=cur(),ret=Math.round(m*RET);
+r.innerHTML=`<span>Boleta (bruto)</span><b>${clp(m)}</b><span>Retención 15,25% (la paga LUZIA a tu nombre)</span><b>− ${clp(ret)}</b><span class="fin"><b style="font-family:inherit;text-align:left">Te transfieren</b></span><b class="fin">${clp(m-ret)}</b><span>Propinas del mes</span><b>aparte, completas</b>`}
+function render(){
+const s=STEPS[i];
+$("#card").innerHTML=`<div class="eyebrow">${s.k}</div><h1>${s.t}</h1>${s.html()}`;
+$("#prog").innerHTML=STEPS.map((_,j)=>`<button type="button" data-go="${j}" class="${j<i?"done":j===i?"cur":""}" aria-label="Ir al paso ${j}"></button>`).join("");
+$("#count").textContent=`${i+1} de ${STEPS.length}`;
+$("#prev").disabled=i===0;$("#next").textContent=i===STEPS.length-1?"Volver al inicio":"Siguiente";
+calc();try{localStorage.setItem("bh-paso",String(i))}catch(e){}
+}
+function go(n){i=Math.max(0,Math.min(STEPS.length-1,n));render();window.scrollTo({top:0})}
+$("#prev").addEventListener("click",()=>go(i-1));
+$("#next").addEventListener("click",()=>go(i===STEPS.length-1?0:i+1));
+document.addEventListener("keydown",e=>{if(e.target.tagName==="INPUT")return;if(e.key==="ArrowRight")go(i+1);if(e.key==="ArrowLeft")go(i-1)});
+document.addEventListener("input",e=>{if(e.target.id==="monto"){const v=parseInt(String(e.target.value).replace(/\D/g,""),10)||0;window.__m=v;calc()}});
+function toast(m){const t=$("#toast");t.textContent=m;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,2200)}
+document.addEventListener("click",async e=>{
+const g=e.target.closest("[data-go]");if(g){go(+g.dataset.go);return}
+const c=e.target.closest("[data-copy],[data-copy-el]");if(!c)return;
+const txt=c.dataset.copy||($("#"+c.dataset.copyEl)||{}).textContent||"";
+try{await navigator.clipboard.writeText(txt);toast("Copiado")}catch(err){const el=c.dataset.copyEl?$("#"+c.dataset.copyEl):$("#rut");if(el){const r=document.createRange();r.selectNodeContents(el);const sel=getSelection();sel.removeAllRanges();sel.addRange(r)}toast("Texto seleccionado: cópialo")}
+});
+render();
+})();
+</script>
+</body></html>

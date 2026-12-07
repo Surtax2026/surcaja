@@ -1,0 +1,202 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Guía SurCaja profesionales</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=PT+Sans:wght@400;700&display=swap">
+<style>
+/* VOICE everyday: guía práctica para las profesionales de NÚASPA, en el celular
+IDEA la misma app que usan, con la marca del salón: cada paso muestra su pantalla real
+PICTURE capturas reales de SurCaja en un marco de celular, junto a cada paso
+COLOUR crema del salón, café NÚASPA, dorado de apoyo, verde para "listo"
+TYPE Playfair Display + PT Sans (lo mismo que la app)
+LAYOUT laptop: texto a la izquierda, celular a la derecha; teléfono: texto, luego pantalla */
+:root{color-scheme:light dark;--bg:light-dark(#f7f0e8,#1b1612);--card:light-dark(#fffdfa,#26201a);--ink:light-dark(#2a2420,#f2ebe3);--mut:light-dark(#6e6258,#bdae9c);--line:light-dark(#e6dccf,#3a3027);--brown:light-dark(#6f4a26,#d9b77e);--gold:light-dark(#b08d57,#d9b77e);--soft:light-dark(#f1e6d6,#2f271f);--ok:light-dark(#2f7d4a,#7cc49a);--okbg:light-dark(#e5f2e9,#1f3327);--warn:light-dark(#9a5b0e,#f0b260);--warnbg:light-dark(#fbefdc,#3a2c17)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.55 "PT Sans","Segoe UI",Arial,sans-serif;margin:0;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.in{max-width:1080px;margin:0 auto}
+header.band{padding-block:14px;background:var(--card);border-bottom:2px solid var(--brown)}
+header .in{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+header img{height:42px;width:auto;display:block}
+.logo-dark{display:none}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) header img{filter:brightness(1.25)}}
+header span{font-size:14px;color:var(--mut)}
+h1,h2{font-family:"Playfair Display",Georgia,serif;color:var(--brown);margin:0;line-height:1.08;letter-spacing:-.01em;text-wrap:balance}
+h1{font-size:clamp(32px,6vw,48px)}
+h2{font-size:clamp(26px,4.4vw,36px)}
+h3{font-size:18px;margin:18px 0 6px;color:var(--ink)}
+p{margin:0 0 12px;max-width:62ch}
+.lead{font-size:19px;color:var(--mut);margin-top:12px}
+.hero{display:grid;gap:28px;align-items:center}
+@media(min-width:820px){.hero{grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr)}}
+.ruta{list-style:none;margin:22px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.ruta a{display:grid;grid-template-columns:38px 1fr;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;color:var(--ink);text-decoration:none;min-height:64px}
+.ruta a:hover{border-color:var(--gold)}
+.ruta i{font-style:normal;width:38px;height:38px;border-radius:50%;background:var(--brown);color:var(--bg);font-weight:700;display:flex;align-items:center;justify-content:center;font-size:18px}
+.ruta b{display:block;line-height:1.2}
+.ruta small{color:var(--mut);font-size:14px}
+.phone{width:min(280px,100%);margin:0 auto;border:9px solid #1d1a17;border-radius:34px;overflow:hidden;background:#1d1a17;box-shadow:0 10px 28px rgb(40 25 10 / .18)}
+.phone img{display:block;width:100%;height:auto;border-radius:24px}
+figure{margin:0}
+figcaption{text-align:center;font-size:14px;color:var(--mut);margin-top:10px}
+.paso{border-top:1px solid var(--line)}
+.paso .in{display:grid;gap:28px;align-items:start}
+@media(min-width:820px){.paso .in{grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr)}.paso .fotos{position:sticky;top:20px}}
+.num{font:700 15px "PT Sans",sans-serif;color:var(--gold);letter-spacing:.02em;margin-bottom:6px}
+ol.steps{margin:14px 0;padding:0;list-style:none;counter-reset:s;display:grid;gap:10px}
+ol.steps li{counter-increment:s;display:grid;grid-template-columns:30px 1fr;gap:10px;align-items:start}
+ol.steps li::before{content:counter(s);width:30px;height:30px;border-radius:50%;background:var(--soft);color:var(--brown);font-weight:700;display:flex;align-items:center;justify-content:center;font-size:15px}
+.btnlike{display:inline-block;background:var(--brown);color:var(--bg);border-radius:6px;padding:0 8px;font-weight:700;font-size:15px;white-space:nowrap}
+.chip{display:inline-block;border:1px solid var(--line);background:var(--card);border-radius:6px;padding:0 7px;font-size:15px;white-space:nowrap}
+.note{border-radius:12px;padding:12px 14px;margin:14px 0;font-size:16px}
+.note.ok{background:var(--okbg)}.note.ok b{color:var(--ok)}
+.note.warn{background:var(--warnbg)}.note.warn b{color:var(--warn)}
+.fotos{display:grid;gap:18px}
+@media(min-width:560px){.fotos.dos{grid-template-columns:1fr 1fr}}
+.tabla{overflow-x:auto;margin:12px 0}
+table{border-collapse:collapse;width:100%;font-size:16px;background:var(--card);border:1px solid var(--line);border-radius:10px}
+th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:14px;color:var(--mut);font-weight:700}
+td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.link{font-weight:700;color:var(--brown);overflow-wrap:anywhere}
+.copy{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}
+.copy code{font:700 17px "PT Sans",sans-serif;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 12px;user-select:all}
+.copy button{font:700 15px "PT Sans",sans-serif;border:1px solid var(--brown);background:transparent;color:var(--brown);border-radius:8px;padding:8px 14px;min-height:40px;cursor:pointer}
+.faq details{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:10px}
+.faq summary{font-weight:700;cursor:pointer}
+.faq details p{margin:8px 0 0}
+footer.band{padding-block:22px;font-size:14px;color:var(--mut);border-top:1px solid var(--line)}
+footer .in{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.hero,.paso .in{grid-template-columns:1fr!important}.in{max-width:760px}
+</style></head><body>
+<header class="band"><div class="in">
+<img src="logo-nua.png" alt="NÚASPA" width="161" height="42">
+<a href="./" style="color:var(--brown);font-weight:700;font-size:15px">← Volver a SurCaja</a>
+</div></header>
+<section class="band"><div class="in hero">
+<div>
+<h1>SurCaja en tu celular, paso a paso</h1>
+<p class="lead">Aquí ves tus horas, agendas a tus clientas, cobras cada servicio y revisas cuánto te corresponde.</p>
+<ol class="ruta">
+<li><a href="#entrar"><i>1</i><span><b>Entrar</b><small>Una sola vez</small></span></a></li>
+<li><a href="#agenda"><i>2</i><span><b>Tu agenda</b><small>Ver y agendar</small></span></a></li>
+<li><a href="#cobrar"><i>3</i><span><b>Cobrar</b><small>Cada servicio</small></span></a></li>
+<li><a href="#liquidacion"><i>4</i><span><b>Tu liquidación</b><small>Fin de mes</small></span></a></li>
+</ol>
+</div>
+</div></section>
+<section class="band paso" id="entrar"><div class="in">
+<div>
+<div class="num">Paso 1 · una sola vez</div>
+<h2>Entra a SurCaja</h2>
+<p>Abre este enlace en el navegador de tu celular:</p>
+<div class="copy"><code id="url">surtax2026.github.io/surcaja</code><button type="button" id="copiar">Copiar</button></div>
+<ol class="steps">
+<li><span>Escribe tu correo y tu clave, y toca <span class="btnlike">Ingresar</span>.</span></li>
+<li><span>¿Primera vez? Toca <span class="chip">Crear mi cuenta</span> con tu correo y una clave de al menos 6 caracteres. Avísale a Fran: ella te habilita. Después toca <span class="chip">Ya me habilitaron</span>.</span></li>
+<li><span>Déjala como app en tu pantalla de inicio. iPhone: botón Compartir → <b>Agregar a inicio</b>. Android: menú ⋮ → <b>Agregar a la pantalla principal</b>.</span></li>
+</ol>
+<div class="note ok"><b>Solo ves lo tuyo:</b> tu agenda, tus servicios y tu liquidación. Lo de las demás y la configuración del salón no aparecen en tu cuenta.</div>
+<div class="note warn"><b>¿Olvidaste tu clave?</b> En la pantalla de ingreso toca <span class="chip">Olvidé mi clave</span> y te llega un correo para cambiarla. Tu clave es solo tuya: no la compartas.</div>
+</div>
+</div></section>
+<section class="band paso" id="agenda"><div class="in">
+<div>
+<div class="num">Paso 2 · todos los días</div>
+<h2>Tu agenda</h2>
+<p>En <b>Agenda</b> ves tus horas de la semana. Toca un día para ver sus citas. Las reservas que llegan por la web aparecen solas.</p>
+<h3>Agendar a una clienta</h3>
+<ol class="steps">
+<li><span>Toca <span class="btnlike">+ Nueva cita</span>.</span></li>
+<li><span>Busca a la clienta por nombre o teléfono. Si es nueva, escribe su nombre y su WhatsApp.</span></li>
+<li><span>Elige el servicio, la fecha y la hora. Solo puedes agendar dentro de tu horario.</span></li>
+<li><span>En <b>Cómo reservó</b> marca si fue en el local, por WhatsApp, Instagram u otro medio, y toca <span class="btnlike">Agendar</span>.</span></li>
+</ol>
+<p>Si necesitas tapar un rato (trámite, almuerzo largo), en la misma ventana elige <span class="chip">Bloquear horario</span>.</p>
+<h3>Cuando llega la clienta</h3>
+<p>Toca su cita. Ahí puedes:</p>
+<ul>
+<li>Marcar <span class="chip">Llegó</span>, <span class="chip">No asistió</span> o <span class="chip">Cancelada</span>.</li>
+<li>Mandarle por WhatsApp <span class="chip">Pedir confirmación</span> o <span class="chip">Recordatorio</span>: se abre WhatsApp con el mensaje listo y tú solo lo envías.</li>
+<li>Tocar <span class="btnlike">Cobrar en caja</span> al terminar: te lleva al cobro con el servicio ya elegido.</li>
+</ul>
+</div>
+</div></section>
+<section class="band paso" id="cobrar"><div class="in">
+<div>
+<div class="num">Paso 3 · cada servicio, al momento de cobrar</div>
+<h2>Registrar y cobrar</h2>
+<p>Todo servicio se registra en SurCaja en el momento en que se cobra. Así la caja cuadra todos los días y tu liquidación se arma sola.</p>
+<ol class="steps">
+<li><span>Entra a <b>Registrar</b>, o toca <span class="btnlike">Cobrar en caja</span> desde la cita. Tu nombre ya viene marcado.</span></li>
+<li><span>Elige el servicio que hiciste. Puedes buscarlo escribiendo parte del nombre, por ejemplo "kapping".</span></li>
+<li><span>Toca <span class="btnlike">Ir al cobro</span> y elige cómo paga la clienta.</span></li>
+</ol>
+<h3>Si paga con tarjeta</h3>
+<ol class="steps">
+<li><span>Toca <span class="btnlike">Cobrar $… en la máquina</span>. El monto llega solo a la máquina de Mercado Pago.</span></li>
+<li><span>La clienta agrega su propina en la máquina y paga. No escribas la propina en SurCaja: se anota sola.</span></li>
+<li><span>Cuando el pago se aprueba, el servicio se guarda solo. No tienes que hacer nada más.</span></li>
+</ol>
+<h3>Si paga en efectivo o por transferencia</h3>
+<ol class="steps">
+<li><span>Elige <span class="chip">Efectivo</span> o <span class="chip">Transferencia</span>.</span></li>
+<li><span>Si dejó propina, escríbela en <b>Propina</b>.</span></li>
+<li><span>Revisa el resumen y toca <span class="btnlike">Guardar servicio</span>.</span></li>
+</ol>
+<div class="note ok"><b>Dos profesionales, un solo pago:</b> si una clienta paga también el servicio de otra persona, toca <span class="chip">+ Sumar otra profesional a este mismo cobro</span>. SurCaja separa lo de cada una.</div>
+<div class="note warn"><b>Si la máquina no responde</b> o el pago no se aprueba, no lo cobres a mano en la máquina: avísale a Fran. La máquina está conectada a SurCaja y Fran sabe cómo pasarla a modo normal.</div>
+<h3>Pestaña Día</h3>
+<p>En <b>Día</b> revisas los servicios que registraste hoy, con su medio de pago y tu comisión. Si ves algo mal, avísale a Fran el mismo día.</p>
+</div>
+</div></section>
+<section class="band paso" id="liquidacion"><div class="in">
+<div>
+<div class="num">Paso 4 · cuando quieras, y a fin de mes</div>
+<h2>Tu liquidación</h2>
+<p>En <b>Liquidación</b> eliges el período (<b>Desde</b> y <b>Hasta</b>) y tocas <span class="btnlike">Calcular</span>. Abajo, en <b>Tu detalle</b>, ves tus números.</p>
+<div class="tabla"><table>
+<thead><tr><th>Concepto</th><th>Cómo se calcula</th></tr></thead>
+<tbody>
+<tr><td>Comisión</td><td>50% del total cobrado por cada servicio, sin la propina. Es el monto de tu boleta de honorarios.</td></tr>
+<tr><td>Retención 15,25%</td><td>Se descuenta de tu comisión. El salón la paga al SII a tu nombre y se te reconoce en tu declaración de renta de abril.</td></tr>
+<tr><td>Propinas</td><td>Son 100% tuyas, van fuera de la boleta y no llevan retención.</td></tr>
+<tr><td>Total a transferir</td><td>Comisión menos la retención, más tus propinas.</td></tr>
+</tbody>
+</table></div>
+<h3>Ejemplo con un esmaltado permanente de $18.990</h3>
+<div class="tabla"><table>
+<tbody>
+<tr><td>Tu comisión (50%)</td><td class="n">$9.495</td></tr>
+<tr><td>Retención 15,25%</td><td class="n">−$1.448</td></tr>
+<tr><td>Recibes por la comisión</td><td class="n">$8.047</td></tr>
+<tr><td>Más la propina, si la hubo</td><td class="n">100% tuya</td></tr>
+</tbody>
+</table></div>
+<p>A fin de mes emites <b>una sola boleta de honorarios</b> a nombre de LUZIA SpA por el monto de tu comisión del mes. La pantalla te muestra el monto exacto.</p>
+<p><a class="link" href="guia-boleta.html">¿Cómo emito mi boleta? Guía paso a paso ↗</a></p>
+</div>
+</div></section>
+<section class="band paso faq"><div class="in" style="display:block">
+<h2 style="margin-bottom:16px">Dudas frecuentes</h2>
+<details><summary>Me equivoqué al registrar un servicio</summary><p>No lo registres de nuevo. Avísale a Fran con la hora y la clienta: ella lo corrige o lo anula, y la liquidación se ajusta sola.</p></details>
+<details><summary>La clienta no vino</summary><p>Abre su cita en la Agenda y marca <span class="chip">No asistió</span>. Así queda el registro y el horario se libera.</p></details>
+<details><summary>Una clienta reservó por la web con otra profesional, pero la atendí yo</summary><p>Al cobrar, registra el servicio a tu nombre. Avísale a Fran para que ordene la cita en la agenda.</p></details>
+<details><summary>No me aparece la pestaña Agenda o veo todo vacío</summary><p>Revisa tu conexión a internet y vuelve a abrir la app. Si sigue igual, avísale a Fran: puede que tu cuenta no esté unida a tu nombre.</p></details>
+</div></section>
+<footer class="band"><div class="in">
+<span>NÚASPA · Av. Cristóbal Colón 6555, local 9, Las Condes</span>
+<span>SurCaja, un desarrollo de Surtax</span>
+</div></footer>
+<script>
+{
+const b=document.getElementById('copiar');
+b.addEventListener('click',()=>{
+const t='https://surtax2026.github.io/surcaja';
+const ok=()=>{b.textContent='Copiado';setTimeout(()=>{b.textContent='Copiar'},1800)};
+try{navigator.clipboard.writeText(t).then(ok,()=>{selectUrl()})}catch(e){selectUrl()}
+});
+function selectUrl(){const r=document.createRange();r.selectNodeContents(document.getElementById('url'));const s=getSelection();s.removeAllRanges();s.addRange(r)}
+}
+</script>
+</body></html>
