@@ -852,7 +852,7 @@ function formCita(){const F=S.form,pro=S.pros.find(p=>p.id===F.pro);
   const cli=S.clientas.find(c=>c.id===F.cliId);
   return{F,pro,items,dur,precio,cli}}
 function opcHoras(sel){const H=horario();let o=`<option value="">Hora…</option>`;for(let m=H.a;m<=H.b;m+=PASO)o+=`<option ${fromMin(m)===sel?"selected":""}>${fromMin(m)}</option>`;return o}
-function pickClientas(q){q=String(q||"").trim().toLowerCase();if(q.length<2)return"";if(!S.cliLoaded){cliCargar();return`<span class="muted" style="font-size:13px">Cargando clientas…</span>`}const dq=q.replace(/\D/g,"");
+function pickClientas(q){q=String(q||"").trim().toLowerCase();if(q.length<2)return"";if(S.myPro)return"";if(!S.cliLoaded){cliCargar();return`<span class="muted" style="font-size:13px">Cargando clientas…</span>`}const dq=q.replace(/\D/g,"");
   const m=S.clientas.filter(c=>String(c.nombre||"").toLowerCase().includes(q)||(dq.length>=3&&String(c.telefono||"").replace(/\D/g,"").includes(dq))).slice(0,6);
   return m.map(c=>`<button data-act="f-cli-pick" data-id="${esc(c.id)}"><b>${esc(c.nombre)}</b> <span class="muted">${esc(c.telefono||"")}</span></button>`).join("")||`<span class="muted" style="font-size:13px">No está registrada: completa nombre y teléfono abajo y se crea al guardar.</span>`}
 function vForm(){const {F,pro,items,dur,precio,cli}=formCita();const pros=S.pros.filter(p=>p.activo!==false);
@@ -865,9 +865,9 @@ function vForm(){const {F,pro,items,dur,precio,cli}=formCita();const pros=S.pros
   ${F.tipo==="cita"?`
   <div class="step" style="gap:8px"><h2>Clienta</h2>
     ${cli?`<div class="line"><span><b>${esc(cli.nombre)}</b> <span class="muted">${esc(cli.telefono||"sin teléfono")}</span></span><button class="mini" data-act="f-cli-quitar">Cambiar</button></div>${cli.notas?`<div class="note info" style="font-size:13px">${esc(cli.notas)}</div>`:""}`
-    :`<label for="f-cli-q">Buscar por nombre o teléfono<input id="f-cli-q" value="${esc(F.cliQ)}" placeholder="Ej. Camila o 9876" autocomplete="off"></label>
-    <div class="pick" id="f-cli-pick">${pickClientas(F.cliQ)}</div>
-    <div class="fields"><label for="f-cli-nom">Nombre (si es nueva)<input id="f-cli-nom" value="${esc(F.cliNom)}"></label><label for="f-cli-tel">WhatsApp<input id="f-cli-tel" class="m" inputmode="tel" value="${esc(F.cliTel)}" placeholder="9 1234 5678"></label></div>`}
+    :`${S.myPro?"":`<label for="f-cli-q">Buscar por nombre o teléfono<input id="f-cli-q" value="${esc(F.cliQ)}" placeholder="Ej. Camila o 9876" autocomplete="off"></label>
+    <div class="pick" id="f-cli-pick">${pickClientas(F.cliQ)}</div>`}
+    <div class="fields"><label for="f-cli-nom">${S.myPro?"Nombre de la clienta":"Nombre (si es nueva)"}<input id="f-cli-nom" value="${esc(F.cliNom)}"></label><label for="f-cli-tel">WhatsApp<input id="f-cli-tel" class="m" inputmode="tel" value="${esc(F.cliTel)}" placeholder="9 1234 5678"></label></div>`}
   </div>
   <div class="step" style="gap:8px"><h2>Servicios</h2>
     ${items.length?`<div class="sel-list">${items.map((s,i)=>`<div class="sel-item"><span>${esc(s.nombre)} <span class="muted">· ${durDe(s,F.pro)} min</span></span><span class="row-btns"><span class="num">${clp(s.precio)}</span><button class="mini" data-act="f-svc-del" data-i="${i}" aria-label="Quitar">−</button></span></div>`).join("")}</div>`:""}
