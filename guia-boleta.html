@@ -119,7 +119,7 @@ const STEPS=[
 <ul class="list">
 <li><i>1</i><span><b>Tu RUT y tu clave tributaria.</b> Es la clave del SII. Si no la tienes o no la recuerdas, se obtiene o recupera en sii.cl (o en una oficina del SII con tu cédula).</span></li>
 <li><i>2</i><span><b>Inicio de actividades</b> como trabajadora independiente. Sin eso el SII no te deja emitir boletas. Si no lo tienes, avísale a Francisca.</span></li>
-<li><i>3</i><span><b>Tu liquidación del mes</b>, que te envía Francisca. Ahí está el monto exacto de tu boleta.</span></li>
+<li><i>3</i><span><b>Tu liquidación del mes</b>, en SurCaja → Liquidación. Arriba sale en un recuadro verde: <b>“Monto de tu boleta de honorarios”</b>. Ese es el valor exacto de tu boleta.</span></li>
 <li><i>4</i><span>Un <b>computador o celular</b> con internet. En computador es más cómodo.</span></li>
 </ul>
 <div class="note no"><b>Tu clave es solo tuya.</b> No se la des a nadie: ni al salón, ni a Surtax, ni a compañeras.</div>`},
@@ -155,9 +155,9 @@ ${scr("Emisión de boleta de honorarios",`<div class="s-title">Boleta de honorar
 ${scr("Emisión de boleta de honorarios",`<div class="s-field">RUT del receptor<div class="hl">${RUT}</div></div><div class="s-field">Nombre o razón social<div>LUZIA SpA</div></div><div class="s-field">Domicilio<div>Av. Cristóbal Colón 6555, local 9, Las Condes</div></div>`)}
 <div class="note tip"><b>Si sale otro nombre</b>, borra el RUT y vuelve a escribirlo. Aunque el salón se llame NÚASPA, la boleta va a <b>LUZIA SpA</b>.</div>`},
 {k:"Paso 9",t:"Describe el servicio y escribe el monto",html:()=>`
-<p class="say">En la <b>descripción</b> pon qué hiciste y de qué mes. En el <b>valor</b> pon tu <b>comisión del mes</b>, la de tu liquidación. <b>Sin propinas.</b></p>
+<p class="say">En la <b>descripción</b> pon qué hiciste y de qué mes. En el <b>valor</b> pon el <b>“Monto de tu boleta de honorarios”</b> que aparece en tu liquidación de SurCaja (es tu comisión del mes). <b>Sin propinas.</b></p>
 <div class="copy"><code id="glosa">Servicios de manicure y pedicure prestados en NÚASPA, mes de noviembre 2026</code><button class="mini" type="button" data-copy-el="glosa">Copiar</button></div>
-${scr("Emisión de boleta de honorarios",`<div class="s-field">Descripción de la prestación<div class="hl">Servicios de … prestados en NÚASPA, mes de …</div></div><div class="s-field">Valor<div class="hl">tu comisión del mes</div></div>`)}
+${scr("Emisión de boleta de honorarios",`<div class="s-field">Descripción de la prestación<div class="hl">Servicios de … prestados en NÚASPA, mes de …</div></div><div class="s-field">Valor<div class="hl">el monto de tu boleta</div></div>`)}
 <div class="calc"><label for="monto">Prueba con tu comisión del mes<input id="monto" inputmode="numeric" value="${fmtIn(window.__m||500000)}"></label>
 <div class="res" id="res"></div></div>
 <div class="note tip"><b>Cambia los servicios</b> por los tuyos (depilación, pestañas…) y el mes por el que corresponde.</div>`},
