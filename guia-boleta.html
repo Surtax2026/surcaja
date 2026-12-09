@@ -82,6 +82,7 @@ h1{font:700 clamp(26px,6vw,36px)/1.12 var(--f-display);margin:0;text-wrap:balanc
 .calc .res b{font-family:var(--f-mono);text-align:right;font-variant-numeric:tabular-nums}
 .calc .res .fin{color:var(--teal);font-size:18px}
 .copy{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.campos{display:grid;gap:8px;margin:10px 0}.campo{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:grid;gap:4px}.campo>span{font-size:13px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}.campo>div{font-size:15px;color:var(--ink)}.campo code{font:500 15px var(--f-mono);overflow-wrap:anywhere}.campo .mini{margin-left:6px;padding:3px 10px;font-size:13px}
 .copy code{font:500 16px var(--f-mono);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:6px 10px;user-select:all;overflow-wrap:anywhere}
 .mini{font:700 14px var(--f-body);border:1px solid var(--line);background:var(--surface);color:var(--navy);border-radius:8px;padding:6px 12px;cursor:pointer}
 /* navegación */
@@ -145,6 +146,20 @@ ${scr("www.sii.cl/servicios_online · Emisor de boleta de honorarios",`<div clas
 <p class="say">El SII te pide identificarte. Escribe <b>tu RUT</b> y <b>tu clave tributaria</b> y toca <b>Ingresar</b>.</p>
 ${scr("zeusr.sii.cl · Autenticación",`<div class="s-title">Identifícate</div><div class="s-field">RUT<div>tu RUT, ej. 12.345.678-9</div></div><div class="s-field">Clave tributaria<div>••••••••</div></div><div class="s-btn hl">Ingresar</div>`)}
 <div class="note tip"><b>Si no te deja entrar:</b> usa “¿Olvidaste tu clave?” en esa misma pantalla. Si dice que no tienes inicio de actividades, detente y avísale a Francisca.</div>`},
+{k:"Antes de llenar",t:"Qué va en cada casilla",html:()=>`
+<p class="say">Este es el formulario completo, casilla por casilla. Tenlo a mano: en los pasos siguientes lo llenas en ese mismo orden.</p>
+<div class="campos">
+<div class="campo"><span>Fecha</span><div>La de hoy. Normalmente viene puesta; no la cambies.</div></div>
+<div class="campo"><span>Retención</span><div>Marca <b>Receptor</b>. El salón paga tu 15,25% al SII a tu nombre.</div></div>
+<div class="campo"><span>RUT del receptor</span><div><code>${RUT}</code><button class="mini" type="button" data-copy="${RUT}">Copiar</button></div></div>
+<div class="campo"><span>Nombre o razón social</span><div>Se llena solo al poner el RUT. Debe decir <b>LUZIA SpA</b>.</div></div>
+<div class="campo"><span>Domicilio</span><div><code id="dom">Av. Cristóbal Colón 6555, local 9</code><button class="mini" type="button" data-copy-el="dom">Copiar</button><br>Si ya viene escrito, déjalo como está.</div></div>
+<div class="campo"><span>Región y comuna</span><div>Región <b>Metropolitana</b> · Comuna <b>Las Condes</b>.</div></div>
+<div class="campo"><span>Descripción del servicio</span><div>Qué hiciste y de qué mes. Ejemplo: <i>Servicios de manicure y pedicure prestados en NÚASPA, mes de noviembre 2026</i>. Usa una sola línea.</div></div>
+<div class="campo"><span>Valor</span><div>El <b>“Monto de tu boleta de honorarios”</b> del recuadro verde de tu liquidación en SurCaja. Solo números, sin puntos ni signo $. <b>Sin propinas.</b></div></div>
+<div class="campo"><span>Total, retención y líquido</span><div>No se escriben: los calcula el SII. Revisa que el total sea igual al monto de tu boleta.</div></div>
+</div>
+<div class="note tip"><b>Si el SII te muestra una casilla que no está aquí</b>, déjala como viene y pregúntale a Francisca antes de emitir.</div>`},
 {k:"Paso 7",t:"Elige quién hace la retención: el receptor",html:()=>`
 <p class="say">Lo primero que pregunta el formulario es <b>quién retiene</b> el impuesto. Marca la opción del <b>receptor</b>: así LUZIA paga tu 15,25% al SII a tu nombre.</p>
 ${scr("Emisión de boleta de honorarios",`<div class="s-title">Boleta de honorarios electrónica</div><div class="s-field">Retención a cargo de<div class="s-radio"><span class="on hl">Receptor</span><span>Contribuyente</span></div></div>`)}
