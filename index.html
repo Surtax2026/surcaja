@@ -600,10 +600,10 @@ function vLiq(){
   else if(L.rows){
     const rows=Object.values(L.rows.porPro).filter(p=>p.id!=="salon");
     const T=rows.reduce((t,p)=>({n:t.n+p.n,venta:t.venta+p.venta,com:t.com+p.com,prop:t.prop+p.prop}),{n:0,venta:0,com:0,prop:0});
-    const ids=Object.keys(L.rows.porPro).filter(k=>k!=="salon");if(L.pro&&!ids.includes(L.pro))L.pro="";
+    const ids=Object.keys(L.rows.porPro).filter(k=>k!=="salon");if(L.pro&&!ids.includes(L.pro))L.pro="";if(S.myPro&&ids.length===1)L.pro=ids[0];
     const tabs=rows.length&&!S.myPro?`<div class="chips"><button class="chip" style="font-size:14px;padding:10px 14px;min-height:44px" data-act="liq-pro" data-id="" aria-pressed="${!L.pro}">Todas</button>${ids.map(k=>`<button class="chip" style="font-size:14px;padding:10px 14px;min-height:44px" data-act="liq-pro" data-id="${esc(k)}" aria-pressed="${L.pro===k}">${esc(L.rows.porPro[k].nombre)}</button>`).join("")}</div>`:"";
     if(rows.length&&L.pro)body=tabs+liqPro(L,L.pro);else
-    body=rows.length?tabs+`<div class="tbl"><table><thead><tr><th>Profesional</th><th>Modelo</th><th class="n">Servicios</th><th class="n">Venta total</th><th class="n">Comisión 50%</th><th class="n">Retención 15,25%</th><th class="n">Propinas</th><th class="n">Total a transferir</th></tr></thead><tbody>
+    body=rows.length?tabs+`<div class="tbl"><table><thead><tr><th>Profesional</th><th>Modelo</th><th class="n">Servicios</th><th class="n">Venta total</th><th class="n">Comisión = monto de la boleta</th><th class="n">Retención 15,25%</th><th class="n">Propinas</th><th class="n">Total a transferir</th></tr></thead><tbody>
     ${rows.map(p=>{const rt=liqRet(p);return`<tr><td>${esc(p.nombre)}</td><td>${esc(MODELOS[p.modelo]||"—")}</td><td class="n">${p.n}</td><td class="n">${clp(p.venta)}</td><td class="n">${clp(p.com)}</td><td class="n">${rt?"−"+clp(rt):"—"}</td><td class="n">${clp(p.prop)}</td><td class="n"><b>${clp(p.com-rt+p.prop)}</b></td></tr>`}).join("")}
     <tr class="tot"><td>Total</td><td></td><td class="n">${T.n}</td><td class="n">${clp(T.venta)}</td><td class="n">${clp(T.com)}</td><td class="n">${(()=>{const r=rows.reduce((x,p)=>x+liqRet(p),0);return r?"−"+clp(r):"—"})()}</td><td class="n">${clp(T.prop)}</td><td class="n">${clp(T.com-rows.reduce((x,p)=>x+liqRet(p),0)+T.prop)}</td></tr>
     </tbody></table></div>
@@ -627,10 +627,10 @@ function liqPro(L,id){
   const pf=S.pros.find(x=>x.id===id)||{};const mod=pf.modelo||p.modelo;
   if(mod==="transicion")return liqTrans(L,id,p,pf,regs);
   const hon=mod==="honorarios";const ret=hon?Math.round(p.com*RET):0;const liq=p.com-ret;
-  return `<div class="kpis">
+  return `${hon?`<div class="note ok" style="font-size:16px"><b style="font-size:19px">Monto de tu boleta de honorarios: ${clp(p.com)}</b><span>Emite <b>una sola boleta</b> por este monto a nombre de <b>LUZIA SpA</b>, con retención (la paga el salón). Es tu comisión del período, <b>sin propinas</b>. El salón te transfiere ${clp(liq+p.prop)}: ${clp(liq)} de comisión líquida más ${clp(p.prop)} de propinas.</span></div>`:""}<div class="kpis">
     <div class="kpi"><span>Servicios</span><b>${p.n}</b></div>
     <div class="kpi"><span>Venta total</span><b>${clp(p.venta)}</b></div>
-    <div class="kpi"><span>Comisión (${hon?"monto de la boleta":"bruta"})</span><b>${clp(p.com)}</b></div>
+    <div class="kpi"><span>${hon?"Monto de la boleta":"Comisión bruta"}</span><b>${clp(p.com)}</b></div>
     <div class="kpi"><span>Retención 15,25%</span><b>${hon?"−"+clp(ret):"—"}</b></div>
     <div class="kpi"><span>Propinas</span><b>${clp(p.prop)}</b></div>
     <div class="kpi"><span>Total a transferir</span><b>${clp(liq+p.prop)}</b></div></div>
