@@ -102,3 +102,21 @@
   window.claude = { use: function(n){ return listo.then(function(){ return ({ db: fs, user: user, downloads: downloads })[n] || null; }); } };
   window.__sxAuth = auth; window.__sxFs = fs;
 })();
+/* Aviso de version nueva: compara version.txt al abrir y cada 2 minutos; si cambió, ofrece actualizar. */
+(function(){
+  var URLV = "version.txt", v0 = null, mostrado = false;
+  function leer(){ return fetch(URLV + "?t=" + Date.now(), { cache: "no-store" }).then(function(r){ return r.ok ? r.text() : null; }).then(function(t){ return t ? t.trim() : null; }).catch(function(){ return null; }); }
+  function aviso(){
+    if (mostrado || !document.body) return; mostrado = true;
+    var b = document.createElement("button"); b.type = "button"; b.id = "sx-actualizar";
+    b.setAttribute("aria-label", "Hay una versi\u00f3n nueva de SurCaja. Toca para actualizar");
+    b.innerHTML = '<span style="font-size:18px;line-height:1">&#x21bb;</span><span><b style="display:block">Hay una versi&oacute;n nueva</b>Toca para actualizar</span>';
+    b.style.cssText = "position:fixed;left:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:9999;display:flex;gap:10px;align-items:center;text-align:left;" +
+      "background:#06213C;color:#fff;border:0;border-radius:12px;padding:10px 16px;font:14px/1.3 system-ui,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.25);cursor:pointer";
+    b.onclick = function(){ location.reload(); };
+    document.body.appendChild(b);
+  }
+  function revisar(){ leer().then(function(v){ if (!v) return; if (v0 === null) { v0 = v; return; } if (v !== v0) aviso(); }); }
+  revisar(); setInterval(revisar, 120000);
+  document.addEventListener("visibilitychange", function(){ if (!document.hidden) revisar(); });
+})();
