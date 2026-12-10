@@ -344,7 +344,7 @@ function render(){
   $("#tab-ajustes").hidden=!S.admin&&!S.offline;$("#tab-reportes").hidden=!S.admin&&!S.offline;
   ["cierre","clientas"].forEach(k=>{const b=document.querySelector('#nav button[data-tab="'+k+'"]');if(b)b.hidden=!!S.myPro});
   {const bl=document.querySelector('#nav button[data-tab="liquidacion"]');if(bl)bl.hidden=S.rol==="caja";if(S.rol==="caja"&&S.tab==="liquidacion")S.tab="agenda";}
-  {const nc=document.getElementById("nav-contratos");if(nc)nc.hidden=!S.admin;const ng=document.getElementById("nav-gastos");if(ng)ng.hidden=!S.admin;const ne=document.getElementById("nav-estad");if(ne)ne.hidden=!S.admin;const nq=document.getElementById("nav-gc");if(nq)nq.hidden=!S.admin;}
+  {const nc=document.getElementById("nav-contratos");if(nc)nc.hidden=!S.admin;const ng=document.getElementById("nav-gastos");if(ng)ng.hidden=!S.admin;const ne=document.getElementById("nav-estad");if(ne)ne.hidden=!S.admin;const nq=document.getElementById("nav-gc");if(nq)nq.hidden=!(S.admin||S.rol==="caja");}
   document.body.classList.toggle("wide",S.tab==="agenda");
   const app=$("#app");
   if(S.offline){app.innerHTML=`<div class="empty"><strong>La caja no está conectada en esta vista</strong><span>Ábrela desde claude.ai con tu sesión iniciada para registrar y ver los servicios.</span></div>`;return}
