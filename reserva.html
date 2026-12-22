@@ -117,8 +117,10 @@ function abierto(f){const[y,m,d]=f.split("-").map(Number);const dow=new Date(y,m
 function conEsp(h,f){if(!h)return null;const e=esp(f);if(!e)return h;if(e.cerrado)return null;const a=Math.max(h.a,toMin(e.a||"00:00")),b=Math.min(h.b,toMin(e.b||"23:59"));return b>a?{a,b}:null}
 function dias(){const o=[];const t=new Date();for(let i=0;o.length<DIAS&&i<DIAS+10;i++){const d=new Date(t.getFullYear(),t.getMonth(),t.getDate()+i);const f=ymd(d);if(abierto(f))o.push(f)}return o}
 function horDe(p,f){const[yy,mm,dd]=f.split("-").map(Number);const dw=new Date(yy,mm-1,dd).getDay();
-  if(p&&p.horario){const h=p.horario[String(dw)];return conEsp(h&&h.a&&h.b?{a:toMin(h.a),b:toMin(h.b)}:null,f)}
+  if(p&&p.horario){let h=p.horario[String(dw)];if(h&&h.solo)h=h.solo[f];return conEsp(h&&h.a&&h.b?{a:toMin(h.a),b:toMin(h.b)}:null,f)}
   return conEsp({a:toMin(R.cat.abre||"10:00"),b:toMin((dw===6&&R.cat.cierraSab)||R.cat.cierra||"20:00")},f)}
+/* Profesional abierta solo en fechas sueltas: los demás días el servidor podría creerla disponible, así que "Cualquiera" se envía con una profesional real. */
+function soloOtroDia(f){const[y,m,d]=f.split("-").map(Number);const k=String(new Date(y,m-1,d).getDay());return(R.cat.profesionales||[]).some(p=>{const h=p.horario&&p.horario[k];if(!h||!h.solo)return false;const x=h.solo[f];return!x||x.a!==h.a||x.b!==h.b})}
 function puede(p){const no=(p&&p.noHace)||[];return!R.items.some(id=>no.includes(id))}
 function prosOk(){return(R.cat.profesionales||[]).filter(puede)}
 function libres(f){
@@ -160,11 +162,12 @@ function vDatos(){const pro=(R.cat.profesionales||[]).find(p=>p.id===R.pro);
   <p class="msg info"><b>${esc(fLarga(R.fecha))}, ${esc(R.hora)}</b>${pro?` con ${esc(pro.nombre)}`:""}<br>${esc(sel().map(s=>s.nombre).join(", "))} · ${clp(total())}</p>
   <label for="r-nom">Nombre y apellido<input id="r-nom" autocomplete="name" value="${esc(R.nombre)}" maxlength="80"></label>
   <label for="r-tel">WhatsApp<input id="r-tel" type="tel" inputmode="tel" autocomplete="tel" placeholder="9 1234 5678" value="${esc(R.tel)}" maxlength="20"></label>
-  <label for="r-mail">Correo (recomendado: te llega la confirmación al instante)<input id="r-mail" type="email" inputmode="email" autocomplete="email" placeholder="tucorreo@ejemplo.cl" value="${esc(R.mail)}" maxlength="80"></label>
+  <label for="r-mail">Correo (aquí te llega la confirmación)<input id="r-mail" type="email" inputmode="email" autocomplete="email" placeholder="tucorreo@ejemplo.cl" value="${esc(R.mail)}" maxlength="80"></label>
   <label style="display:flex;gap:10px;align-items:flex-start;font-weight:400;font-size:14px"><input id="r-wa" type="checkbox" style="width:20px;height:20px;margin-top:2px;flex:0 0 auto" ${R.waOk?"checked":""}><span>Acepto recibir por WhatsApp la confirmación y el recordatorio de mi hora.</span></label>
   <label for="r-nota">Comentario (opcional)<textarea id="r-nota" rows="2" maxlength="300" placeholder="Ej. es para dos personas, tengo uñas acrílicas de otro salón">${esc(R.nota)}</textarea></label>
+  ${R.sinMail?`<p class="msg err" role="alert">Falta tu correo: sin él no te llega la confirmación. Escríbelo arriba o toca otra vez para reservar sin correo.</p>`:""}
   ${R.error?`<p class="msg err">${esc(R.error)}</p>`:""}
-  <button class="cta" data-a="enviar" ${R.enviando?"disabled":""}>${R.enviando?"Enviando…":"Solicitar hora"}</button>
+  <button class="cta" data-a="enviar" ${R.enviando?"disabled":""}>${R.enviando?"Enviando…":R.sinMail&&!R.mail.trim()?"Reservar sin correo":"Solicitar hora"}</button>
   <p class="muted" style="font-size:12.5px">Te enviamos la confirmación al correo que dejes y, si lo aceptas, te escribimos por WhatsApp para confirmar. Si no puedes asistir, avísanos con al menos 3 horas de anticipación. Usamos tu nombre, teléfono y correo solo para gestionar tu reserva en NÚASPA (LUZIA SpA); puedes pedir que los eliminemos escribiéndonos.</p>
   <button class="link" data-a="paso" data-v="2">← Cambiar día u hora</button></div>`}
 function calIcs(h){const p=n=>String(n).padStart(2,"0"),d=h.fecha.replace(/-/g,""),[H,M]=h.hora.split(":").map(Number),e=H*60+M+(Number(h.dur)||60);
@@ -179,7 +182,7 @@ function vHecho(){const h=R.hecho,w=telNorm(R.cat.whatsapp),c=calIcs(h);
   <div style="font-size:28px;font-weight:700;color:var(--gold-d)">${esc(h.hora)} hrs</div>
   <div>${esc(h.servicios)}</div>${h.pro?`<div>Con <b>${esc(h.pro)}</b></div>`:""}${R.cat.direccion?`<div class="muted">${esc(R.cat.direccion)}</div>`:""}</div>
   <p style="margin:4px 0 0;font-weight:600">No necesitas escribirnos ni reservar de nuevo: tu hora ya está en nuestra agenda.</p>
-  <p class="muted" style="margin:0">${h.mail?`Te enviamos la confirmación a <b>${esc(h.mail)}</b>. Si no la ves, revisa la carpeta de spam o promociones.`:"Guarda esta pantalla (captura) o agrégala a tu calendario: esta es tu confirmación."}</p>
+  <p class="muted" style="margin:0">${h.mail?`La confirmación va en camino a <b>${esc(h.mail)}</b>. Si no la ves, revisa spam o promociones. Tu hora queda agendada igual: guarda esta pantalla.`:"Guarda esta pantalla (captura) o agrégala a tu calendario: esta es tu confirmación."}</p>
   <a class="cta" style="display:block;text-decoration:none;box-sizing:border-box" href="${c.g}" target="_blank" rel="noopener">Agregar a Google Calendar</a>
   <a class="link" href="${c.ics}" download="hora-nuaspa.ics">Agregar al calendario del iPhone u Outlook</a>
   ${w?`<p class="muted" style="margin:8px 0 0;font-size:13.5px">¿Necesitas cambiarla o cancelarla? <a href="https://wa.me/${w}?text=${encodeURIComponent(txt)}" target="_blank" rel="noopener">Escríbenos por WhatsApp</a>, con al menos 3 horas de anticipación.</p>`:""}
@@ -205,15 +208,16 @@ document.addEventListener("click",async e=>{const b=e.target.closest("[data-a]")
   if(a==="pro"){R.pro=v;R.hora="";render();return}
   if(a==="dia"){R.fecha=v;R.hora="";render();return}
   if(a==="hora"){R.hora=v;render();return}
-  if(a==="otra"){Object.assign(R,{step:1,items:[],hora:"",hecho:null,nota:"",error:""});render();return}
+  if(a==="otra"){Object.assign(R,{step:1,items:[],hora:"",hecho:null,nota:"",error:"",sinMail:false});render();return}
   if(a==="enviar"){
     const nom=R.nombre.trim().replace(/\s+/g," "),tel=R.tel.trim(),d=tel.replace(/\D/g,"");
     if(nom.length<3){R.error="Escribe tu nombre.";render();return}
     if(d.length<8||d.length>12){R.error="Revisa tu número de WhatsApp (ej. 9 1234 5678).";render();return}
-    const mail=R.mail.trim().toLowerCase();if(mail&&!/^[^@\s\[\]]+@[^@\s\[\]]+\.[a-z]{2,}$/.test(mail)){R.error="Revisa tu correo o déjalo en blanco.";render();return}
+    const mail=R.mail.trim().toLowerCase();if(mail&&!/^[^@\s\[\]]+@[^@\s\[\]]+\.[a-z]{2,}$/.test(mail)){R.sinMail=false;R.error="Revisa tu correo o déjalo en blanco.";render();return}
+    if(!mail&&!R.sinMail){R.sinMail=true;R.error="";render();return}R.sinMail=false;
     R.enviando=true;R.error="";render();
     try{
-      const canal=(new URLSearchParams(location.search).get("o")||"").toLowerCase().replace(/[^a-z]/g,"").slice(0,12);let pid=R.pro||"";if(!pid&&prosOk().length<(R.cat.profesionales||[]).length){const D=dur(),m=toMin(R.hora),ocup=R.ocup[R.fecha]||[];const q=prosOk().find(p=>{const h=horDe(p,R.fecha);return h&&m>=h.a&&m+D<=h.b&&!ocup.some(x=>x.p===p.id&&toMin(x.h)<m+D&&toMin(x.h)+(+x.d||0)>m)});if(q)pid=q.id}const cq=pid&&!R.pro?"[cualq] ":"";
+      const canal=(new URLSearchParams(location.search).get("o")||"").toLowerCase().replace(/[^a-z]/g,"").slice(0,12);let pid=R.pro||"";const fijo=soloOtroDia(R.fecha);if(!pid&&(fijo||prosOk().length<(R.cat.profesionales||[]).length)){const D=dur(),m=toMin(R.hora),ocup=R.ocup[R.fecha]||[];const q=prosOk().find(p=>{const h=horDe(p,R.fecha);return h&&m>=h.a&&m+D<=h.b&&!ocup.some(x=>x.p===p.id&&toMin(x.h)<m+D&&toMin(x.h)+(+x.d||0)>m)});if(q)pid=q.id}const cq=pid&&!R.pro&&!fijo?"[cualq] ":"";
       const doc={nombre:nom.slice(0,80),telefono:tel.slice(0,20),servicios:R.items.slice(0,6),profId:pid,fecha:R.fecha,hora:R.hora,nota:((canal?"[origen:"+canal+"] ":"")+cq+(mail?"[correo:"+mail+"] ":"")+(R.waOk?"[wa:si] ":"")+R.nota.trim()).slice(0,300),estado:"nueva",creado:firebase.firestore.FieldValue.serverTimestamp()};
       const ref=await db.collection("solicitudes").add(doc);
       try{fetch("https://surcaja-nuaspa.netlify.app/api/reserva-web",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:ref.id}),keepalive:true}).catch(()=>{})}catch(e){}

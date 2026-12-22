@@ -301,12 +301,12 @@ async function avisoPro(c,tipo,antes){try{if(!c||(c.tipo||"cita")==="bloqueo"||!
   const to=proCorreo(c.profId);if(!to||!/@/.test(to))return;
   await mpApi("/aviso-profesional",{method:"POST",body:JSON.stringify({to,tipo,profesional:c.profNombre||"",clienta:c.clientaNombre||"Clienta",fecha:fechaLarga(c.fecha),fechaCorta:fechaCorta(c.fecha),hora:c.hora,
     duracion:c.dur||"",servicios:(c.servicios||[]).map(s=>s.nombre).join(", "),nota:String(c.nota||"").replace(/^Reserva web automática\.\s*/,"Reserva web. ").slice(0,200),antes:antes||"",local:S.cfg.local||"NÚASPA"})})}
-  catch(e){if(e&&e.status!==409)console.warn("aviso profesional",e)}}
+  catch(e){if(e&&e.status!==409){console.warn("aviso profesional",e);S.mailFalla=1;render()}}}
 function syncCorreosPro(){if(!S.admin||!S.usuarios||!S.pros||!S.db)return;
   S.usuarios.forEach(u=>{const em=String(u.email||u.id||"").trim().toLowerCase();if(!u.profId||!/@/.test(em))return;const p=S.pros.find(x=>x.id===u.profId);
     if(p&&p.avisoCorreo!==em&&!(syncCorreosPro.hecho||{})[p.id+em]){(syncCorreosPro.hecho=syncCorreosPro.hecho||{})[p.id+em]=1;S.db.doc("profesionales/"+p.id).update({avisoCorreo:em}).catch(e=>console.warn("correo pro",e))}})}
 async function avisoClienta(c,tipo){try{if(!c||(c.tipo||"cita")==="bloqueo")return;await cliListo();const cli=S.clientas.find(x=>x.id===c.clientaId);const to=String(c._correo||"").trim()||(cli&&String(cli.correo||cli.email||"").trim());if(!to||!/@/.test(to))return;
-  await mpApi("/aviso-clienta",{method:"POST",body:JSON.stringify({to,tipo,nombre:String(c.clientaNombre||"").split(" ")[0],fecha:fechaLarga(c.fecha),hora:c.hora,servicios:(c.servicios||[]).map(s=>s.nombre).join(", "),profesional:c.profNombre||"",local:S.cfg.local||"NÚASPA",direccion:S.cfg.direccion||"",whatsapp:S.cfg.whatsapp||"",reserva:RESERVA_URL})});toast("Aviso enviado por correo a "+to)}catch(e){if(e&&e.status!==409)console.warn("aviso correo",e)}}
+  await mpApi("/aviso-clienta",{method:"POST",body:JSON.stringify({to,tipo,nombre:String(c.clientaNombre||"").split(" ")[0],fecha:fechaLarga(c.fecha),hora:c.hora,servicios:(c.servicios||[]).map(s=>s.nombre).join(", "),profesional:c.profNombre||"",local:S.cfg.local||"NÚASPA",direccion:S.cfg.direccion||"",whatsapp:S.cfg.whatsapp||"",reserva:RESERVA_URL})});S.mailFalla=0;toast("Aviso enviado por correo a "+to)}catch(e){if(e&&e.status!==409){console.warn("aviso correo",e);S.mailFalla=1;toast(`No salió el correo a ${c.clientaNombre||"la clienta"}. Avísale por WhatsApp.`);render()}}}
 function subAgenda(){try{startAvisos()}catch(e){}
   if(!S.db)return;
   if(S.unsubSem)S.unsubSem();if(S.unsubMan)S.unsubMan();
@@ -323,7 +323,7 @@ function webPorAvisar(){const h=hoy(),px=proxDiaAbierto(),d=new Date(),ahora=Str
 function conCorreo(c){if(/\[correo:/.test(String(c.nota||"")))return true;const cli=S.clientas.find(x=>x.id===c.clientaId);return!!(cli&&/@/.test(String(cli.correo||"")))}
 function vWebAvisar(){const L=webPorAvisar();if(!L.length)return"";
   return`<div class="panel" style="border-color:var(--amber)"><h2>Reservas web por confirmar (${L.length})</h2><p class="muted">Reservas de la página para hoy y para el próximo día de atención (${esc(fechaCorta(proxDiaAbierto()))}). Las de más adelante aparecen aquí el día anterior.</p>
-  <div class="sel-list">${L.map(c=>`<div class="sel-item" style="flex-wrap:wrap;gap:8px"><span style="display:grid;gap:2px"><b>${esc(c.clientaNombre)} · ${esc(fechaCorta(c.fecha))} ${esc(c.hora)}</b><span class="muted" style="font-size:13px">${esc((c.servicios||[]).map(x=>x.nombre).join(", "))} · ${esc(c.profNombre||"")} · ${esc(c.telefono||"")} · ${conCorreo(c)?"recibió correo":"sin aviso"}</span></span>
+  <div class="sel-list">${L.map(c=>`<div class="sel-item" style="flex-wrap:wrap;gap:8px"><span style="display:grid;gap:2px"><b>${esc(c.clientaNombre)} · ${esc(fechaCorta(c.fecha))} ${esc(c.hora)}</b><span class="muted" style="font-size:13px">${esc((c.servicios||[]).map(x=>x.nombre).join(", "))} · ${esc(c.profNombre||"")} · ${esc(c.telefono||"")} · ${conCorreo(c)?"dejó correo":"no dejó correo"}</span></span>
   <span class="row-btns"><button class="mini wsp" data-act="c-wsp" data-k="confirmacion" data-id="${esc(c.id)}">Confirmar por WhatsApp</button></span></div>`).join("")}</div></div>`}
 function err(e){console.warn(e);if(e&&e.code==="revoked"){S.offline=true;render()}}
 function subDia(){
@@ -353,7 +353,7 @@ function render(){
   const keep=captureFocus();
   const gw=document.querySelector(".grid-wrap"),sh=document.querySelector(".sheet");
   const sc={gt:gw?gw.scrollTop:null,gl:gw?gw.scrollLeft:0,st:sh?sh.scrollTop:0};
-  app.innerHTML=(S.firmasPend?`<div class="note warn"><b>${S.myPro?"Tienes un contrato para firmar":"Hay "+S.firmasPend+" contrato(s) firmados por la profesional esperando tu firma"}</b><span><a href="firmar.html">Revisar y firmar →</a></span></div>`:"")+f()+vSheet();
+  app.innerHTML=(S.mailFalla&&!S.myPro?`<div class="note warn" role="alert"><b>No están saliendo los correos de confirmación</b><span>Confirma por WhatsApp a cada clienta. Las citas sí quedan guardadas.</span></div>`:"")+(S.firmasPend?`<div class="note warn"><b>${S.myPro?"Tienes un contrato para firmar":"Hay "+S.firmasPend+" contrato(s) firmados por la profesional esperando tu firma"}</b><span><a href="firmar.html">Revisar y firmar →</a></span></div>`:"")+f()+vSheet();
   restoreFocus(keep);
   const gw2=document.querySelector(".grid-wrap"),sh2=document.querySelector(".sheet");
   if(gw2){const n=!S._agScrolled&&(document.querySelector(".ag .now")||[...document.querySelectorAll(".ag .cita")].sort((x,y)=>x.offsetTop-y.offsetTop)[0]);if(n){gw2.scrollTop=Math.max(0,n.offsetTop-80);S._agScrolled=true}else if(sc.gt!=null&&!S._agReset){gw2.scrollTop=sc.gt;gw2.scrollLeft=sc.gl}}
@@ -702,9 +702,23 @@ function vSvcEdit(){const p=S.pros.find(x=>x.id===S.svcEdit);if(!p)return"";if(!
   <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:4px 12px">${arr.map(s=>`<label style="display:flex;gap:8px;align-items:center;font-weight:400;min-height:40px"><input type="checkbox" style="width:20px;height:20px" class="svc-ck" data-cat="${k}" data-sid="${esc(s.id)}" ${no.includes(s.id)?"":"checked"}> ${esc(s.nombre)}</label>`).join("")}</div></fieldset>`).join("")}
   <div class="row-btns"><button class="btn" data-act="svc-guardar" data-id="${esc(p.id)}">Guardar servicios</button><button class="btn sec" data-act="svc-abrir" data-id="${esc(p.id)}">Cerrar</button></div></div>`}
 function noHaceDe(pro,items){const no=(pro&&pro.noHace)||[];return(items||[]).filter(s=>s&&no.includes(s.id))}
+/* Días sueltos: horario["4"]={a,b,solo:{"2026-12-31":{a,b}}} = ese día de la semana NO atiende, salvo en esas fechas. */
+function horSem(p,f){const h=p&&p.horario&&p.horario[String(dowDe(f))];if(!h||!h.a||!h.b)return null;if(!h.solo)return{a:toMin(h.a),b:toMin(h.b)};const x=h.solo[f];return x&&x.a&&x.b?{a:toMin(x.a),b:toMin(x.b)}:null}
+function horFijo(h){return h&&!h.solo?h:null}
+function soloDe(p){const o=[];const H=(p&&p.horario)||{};Object.keys(H).forEach(k=>{const s=H[k]&&H[k].solo;if(s)Object.keys(s).forEach(f=>{if(f>=hoy())o.push([f,s[f]])})});return o.sort((x,y)=>x[0].localeCompare(y[0]))}
+function soloArma(m){const L=Object.values(m);return L.length?{a:L.map(x=>x.a).sort()[0],b:L.map(x=>x.b).sort().pop(),solo:m}:null}
+function fechaDia(f){const[a,m,d]=f.split("-").map(Number);return DIAS_SEM[new Date(a,m-1,d).getDay()].toLowerCase()+" "+String(d).padStart(2,"0")+"-"+String(m).padStart(2,"0")+"-"+a}
+function vSolo(p){const L=soloDe(p);const loc=S.cfg.abre||"10:00",fin=S.cfg.cierra||"20:00";
+  return`<fieldset style="border:1px solid var(--line,#ddd);border-radius:8px;padding:10px 12px;margin:6px 0 0;display:grid;gap:8px"><legend style="font-weight:700;padding:0 4px">Atiende solo un día (fecha suelta)</legend>
+  <p class="muted" style="margin:0">Para un día que normalmente no trabaja. Se abre solo esa fecha: los demás días de la semana iguales siguen cerrados.</p>
+  ${L.length?`<div class="sel-list">${L.map(([f,h])=>`<div class="sel-item" style="flex-wrap:wrap;gap:8px"><span><b>${esc(fechaDia(f))}</b> · ${esc(h.a)} a ${esc(h.b)}</span><button class="mini" data-act="solo-del" data-id="${esc(p.id)}" data-f="${esc(f)}">Quitar</button></div>`).join("")}</div>`:""}
+  <div class="fields"><label for="so-f">Día<input id="so-f" type="date" min="${hoy()}"></label><label for="so-a">Desde<input id="so-a" type="time" step="900" value="${esc(loc)}"></label><label for="so-b">Hasta<input id="so-b" type="time" step="900" value="${esc(fin)}"></label>
+  <div style="display:grid;align-items:end"><button class="btn" data-act="solo-add" data-id="${esc(p.id)}">Agregar día</button></div></div>
+  <p id="so-msg" class="falta" role="alert" hidden></p></fieldset>`}
 function vHorarioEdit(){const p=S.pros.find(x=>x.id===S.horEdit);if(!p)return"";const H=p.horario||null;const loc={a:S.cfg.abre||"10:00",b:S.cfg.cierra||"20:00"};
   return`<div class="panel" id="hor-panel"><h2>Horario de ${esc(p.nombre)}</h2><p class="muted">Marca los días que atiende y su horario. Fuera de esto, su columna en la Agenda queda rayada y la reserva web no ofrece esas horas. ${H?"":"Hoy usa el horario del local."}</p>
-  ${DIAS_SEM.map((d,i)=>{const h=H?H[String(i)]:((S.cfg.cerrados||[]).includes(i)?null:{a:loc.a,b:i===6&&S.cfg.cierraSab?S.cfg.cierraSab:loc.b});return`<div class="hor-row"><label style="display:flex;gap:8px;align-items:center;font-weight:600"><input type="checkbox" id="hd-${i}" ${h?"checked":""}> ${d}</label><label for="ha-${i}" class="sr">Desde<input id="ha-${i}" type="time" step="900" value="${esc(h?h.a:loc.a)}" aria-label="${d} desde"></label><label for="hb-${i}" class="sr">Hasta<input id="hb-${i}" type="time" step="900" value="${esc(h?h.b:loc.b)}" aria-label="${d} hasta"></label></div>`}).join("")}
+  ${DIAS_SEM.map((d,i)=>{const h=H?horFijo(H[String(i)]):((S.cfg.cerrados||[]).includes(i)?null:{a:loc.a,b:i===6&&S.cfg.cierraSab?S.cfg.cierraSab:loc.b});return`<div class="hor-row"><label style="display:flex;gap:8px;align-items:center;font-weight:600"><input type="checkbox" id="hd-${i}" ${h?"checked":""}> ${d}</label><label for="ha-${i}" class="sr">Desde<input id="ha-${i}" type="time" step="900" value="${esc(h?h.a:loc.a)}" aria-label="${d} desde"></label><label for="hb-${i}" class="sr">Hasta<input id="hb-${i}" type="time" step="900" value="${esc(h?h.b:loc.b)}" aria-label="${d} hasta"></label></div>`}).join("")}
+  ${vSolo(p)}
   <div class="row-btns"><button class="btn" data-act="hor-guardar" data-id="${esc(p.id)}">Guardar horario</button>${H?`<button class="btn sec" data-act="hor-local" data-id="${esc(p.id)}">Usar horario del local</button>`:""}<button class="btn sec" data-act="hor-abrir" data-id="${esc(p.id)}">Cerrar</button></div></div>`}
 function vUsuarios(){const us=S.usuarios||[];const pros=S.pros||[];
   const R={pendiente:"Por habilitar",profesional:"Profesional",caja:"Caja del local",admin:"Administradora"};
@@ -786,7 +800,7 @@ function feriadoIrr(f){return FERIADOS_IRR[String(f).slice(5)]||""}
 function diaEsp(f){const e=(S.cfg.diasEsp||{})[f];if(e)return e;if(S.cfg.feriadosIrr!==false&&feriadoIrr(f))return{cerrado:true,motivo:feriadoIrr(f)+" (feriado irrenunciable)",auto:true};return null}
 function conEsp(h,f){if(!h)return null;const e=diaEsp(f);if(!e)return h;if(e.cerrado)return null;const a=Math.max(h.a,toMin(e.a||"00:00")),b=Math.min(h.b,toMin(e.b||"23:59"));return b>a?{a,b}:null}
 function horLocal(f){const dw=dowDe(f);if((S.cfg.cerrados||[]).includes(dw))return null;const a=toMin(S.cfg.abre||"10:00");let b=toMin((dw===6&&S.cfg.cierraSab)||S.cfg.cierra||"20:00");if(b<=a)b=a+600;return conEsp({a,b},f)}
-function horPro(p,f){if(!p)return null;if(p.horario&&typeof p.horario==="object"){const h=p.horario[String(dowDe(f))];if(!h||!h.a||!h.b)return null;return conEsp({a:toMin(h.a),b:toMin(h.b)},f)}return horLocal(f)}
+function horPro(p,f){if(!p)return null;if(p.horario&&typeof p.horario==="object")return conEsp(horSem(p,f),f);return horLocal(f)}
 function bloqueadoTodoDia(pid,f){const h=horPro(S.pros.find(p=>p.id===pid),f);if(!h)return false;return citasDe(f).some(c=>c.tipo==="bloqueo"&&c.profId===pid&&activa(c)&&toMin(c.hora)<=h.a&&toMin(c.hora)+(Number(c.dur)||0)>=h.b)}
 const PCOL=["#2F7D6D","#3A66B0","#B24D78","#B9741F","#6A57A8","#4D7F2C","#A3452F","#2C7A99"];
 function colorPro(id){const p=S.pros.find(x=>x.id===id);if(p&&p.color)return p.color;const ids=S.pros.map(x=>x.id).sort();const i=ids.indexOf(id);return PCOL[(i<0?0:i)%PCOL.length]}
@@ -988,7 +1002,7 @@ function syncOcup(a,b){if(S.myPro||!S.db)return;const h0=hoy();ocLoad();let camb
 /* --- Reserva web automática: cada solicitud nueva entra sola a la agenda si la hora está libre --- */
 let _autoBusy=false;const _autoFail={};
 function horPro(p,f){const[yy,mm,dd]=f.split("-").map(Number);const dw=new Date(yy,mm-1,dd).getDay();
-  if(p&&p.horario){const h=p.horario[String(dw)];return h&&h.a&&h.b?{a:toMin(h.a),b:toMin(h.b)}:null}
+  if(p&&p.horario)return horSem(p,f);
   const H=horario();return{a:H.a,b:(dw===6&&S.cfg.cierraSab)?toMin(S.cfg.cierraSab):H.b}}
 async function autoAgendar(lista){if(_autoBusy||S.myPro||!S.db)return;if(!S.pros.length||!S.servs.length||!S.cliLoaded){cliCargar();clearTimeout(S._autoT);S._autoT=setTimeout(()=>autoAgendar(lista),3000);return}_autoBusy=true;
   try{const ahora=Date.now();
@@ -1116,7 +1130,21 @@ document.addEventListener("click",async ev=>{
   if(a==="svc-guardar"){const p=S.pros.find(x=>x.id===id);const dr=S.svcDraft&&S.svcDraft.id===id?S.svcDraft.no:new Set(p&&p.noHace||[]);document.querySelectorAll(".svc-ck").forEach(x=>{if(x.checked)dr.delete(x.dataset.sid);else dr.add(x.dataset.sid)});const no=[...dr];const nAct=no.filter(i=>S.servs.some(s=>s.id===i&&s.activo!==false)).length;
     try{await S.db.doc("profesionales/"+id).update({noHace:no.length?no:firebase.firestore.FieldValue.delete()});S.svcEdit=null;S.svcDraft=null;render();toast(nAct?`${p?p.nombre:"La profesional"} no hace ${nAct} servicio(s). La reserva web ya no se los ofrece.`:"Hace todos los servicios")}catch(e){toast("No se pudo guardar. Revisa la conexión e intenta de nuevo.")}return}
   if(a==="hor-guardar"){const h={};for(let i=0;i<7;i++){if($("#hd-"+i).checked){const x=$("#ha-"+i).value,y=$("#hb-"+i).value;if(!x||!y||toMin(y)<=toMin(x)){toast("Revisa el horario del "+DIAS_SEM[i]);return}h[String(i)]={a:x,b:y}}}
+    {const p=S.pros.find(x=>x.id===id);const G={};soloDe(p).forEach(([f,v])=>{const k=String(dowDe(f));if(!h[k])(G[k]=G[k]||{})[f]=v});Object.keys(G).forEach(k=>{h[k]=soloArma(G[k])})}
     await S.db.doc("profesionales/"+id).update({horario:h});S.horEdit=null;toast("Horario guardado");return}
+  if(a==="solo-add"){const p=S.pros.find(x=>x.id===id);if(!p)return;const mal=t=>{const m=$("#so-msg");if(m){m.textContent=t;m.hidden=false}toast(t)};
+    const f=$("#so-f").value,x=$("#so-a").value;let y=$("#so-b").value;const falta=[];if(!f)falta.push("el día");if(!x)falta.push("la hora desde");if(!y)falta.push("la hora hasta");
+    if(falta.length){mal("Falta "+falta.join(", ").replace(/, ([^,]*)$/," y $1")+".");return}
+    if(f<hoy()){mal("Ese día ya pasó.");return}
+    const L=horLocal(f);if(!L){mal(`El ${fechaDia(f)} el local está cerrado.`);return}
+    if(!p.horario){mal(`${p.nombre} usa el horario del local, así que ya atiende el ${fechaDia(f)}.`);return}
+    const k=String(dowDe(f));if(horFijo(p.horario[k])){mal(`${p.nombre} ya atiende todos los ${DIAS_SEM[+k].toLowerCase()}: no hace falta agregar ese día.`);return}
+    if(toMin(y)<=toMin(x)){mal("La hora hasta debe ser después de la hora desde.");return}
+    const a2=Math.max(toMin(x),L.a),b2=Math.min(toMin(y),L.b);if(b2<=a2){mal(`Ese día el local atiende de ${fromMin(L.a)} a ${fromMin(L.b)}. Revisa las horas.`);return}
+    const m={};soloDe(p).forEach(([g,v])=>{if(String(dowDe(g))===k)m[g]=v});m[f]={a:fromMin(a2),b:fromMin(b2)};
+    try{await S.db.doc("profesionales/"+id).update({["horario."+k]:soloArma(m)});render();toast(`${p.nombre} atiende el ${fechaDia(f)} de ${fromMin(a2)} a ${fromMin(b2)}${a2!==toMin(x)||b2!==toMin(y)?" (ajustado al horario del local ese día)":""}`)}catch(e){mal("No se pudo guardar. Revisa la conexión e intenta de nuevo.")}return}
+  if(a==="solo-del"){const p=S.pros.find(x=>x.id===id);if(!p)return;const f=b.dataset.f,k=String(dowDe(f)),m={};soloDe(p).forEach(([g,v])=>{if(String(dowDe(g))===k&&g!==f)m[g]=v});const n=soloArma(m);
+    try{await S.db.doc("profesionales/"+id).update({["horario."+k]:n||firebase.firestore.FieldValue.delete()});render();toast(`${p.nombre} ya no atiende el ${fechaDia(f)}. Las citas agendadas no se borran.`)}catch(e){toast("No se pudo guardar. Revisa la conexión e intenta de nuevo.")}return}
   if(a==="hor-local"){await S.db.doc("profesionales/"+id).update({horario:firebase.firestore.FieldValue.delete()});S.horEdit=null;toast("Usa el horario del local");return}
   if(a==="ag-abrir"){S.det=id;S.form=null;render();return}
   if(a==="f-tipo"){S.form.tipo=b.dataset.k;S.form.forzar=false;if(b.dataset.k==="bloqueo"&&!S.form.hasta&&S.form.hora)S.form.hasta=fromMin(toMin(S.form.hora)+60);render();return}
