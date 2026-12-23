@@ -798,7 +798,10 @@ const dowDe=f=>{const [y,m,d]=f.split("-").map(Number);return new Date(y,m-1,d).
 const FERIADOS_IRR={"01-01":"Año Nuevo","05-01":"Día del Trabajo","09-18":"Fiestas Patrias","09-19":"Día de las Glorias del Ejército","12-25":"Navidad"};
 function feriadoIrr(f){return FERIADOS_IRR[String(f).slice(5)]||""}
 function diaEsp(f){const e=(S.cfg.diasEsp||{})[f];if(e)return e;if(S.cfg.feriadosIrr!==false&&feriadoIrr(f))return{cerrado:true,motivo:feriadoIrr(f)+" (feriado irrenunciable)",auto:true};return null}
-function conEsp(h,f){if(!h)return null;const e=diaEsp(f);if(!e)return h;if(e.cerrado)return null;const a=Math.max(h.a,toMin(e.a||"00:00")),b=Math.min(h.b,toMin(e.b||"23:59"));return b>a?{a,b}:null}
+/* Día especial: puede acortar o alargar. Quien parte (o termina) con el horario normal del local sigue al local; quien tiene otra hora de entrada la conserva. */
+function espHoras(h,e,L){const ea=toMin(e.a||"00:00"),eb=toMin(e.b||"23:59");return{a:e.a&&h.a<=L.a?ea:Math.max(h.a,ea),b:e.b&&h.b>=L.b?eb:Math.min(h.b,eb)}}
+function horBase(f){const a=toMin(S.cfg.abre||"10:00");let b=toMin((dowDe(f)===6&&S.cfg.cierraSab)||S.cfg.cierra||"20:00");if(b<=a)b=a+600;return{a,b}}
+function conEsp(h,f){if(!h)return null;const e=diaEsp(f);if(!e)return h;if(e.cerrado)return null;const r=espHoras(h,e,horBase(f));return r.b>r.a?r:null}
 function horLocal(f){const dw=dowDe(f);if((S.cfg.cerrados||[]).includes(dw))return null;const a=toMin(S.cfg.abre||"10:00");let b=toMin((dw===6&&S.cfg.cierraSab)||S.cfg.cierra||"20:00");if(b<=a)b=a+600;return conEsp({a,b},f)}
 function horPro(p,f){if(!p)return null;if(p.horario&&typeof p.horario==="object")return conEsp(horSem(p,f),f);return horLocal(f)}
 function bloqueadoTodoDia(pid,f){const h=horPro(S.pros.find(p=>p.id===pid),f);if(!h)return false;return citasDe(f).some(c=>c.tipo==="bloqueo"&&c.profId===pid&&activa(c)&&toMin(c.hora)<=h.a&&toMin(c.hora)+(Number(c.dur)||0)>=h.b)}
@@ -806,7 +809,7 @@ const PCOL=["#2F7D6D","#3A66B0","#B24D78","#B9741F","#6A57A8","#4D7F2C","#A3452F
 function colorPro(id){const p=S.pros.find(x=>x.id===id);if(p&&p.color)return p.color;const ids=S.pros.map(x=>x.id).sort();const i=ids.indexOf(id);return PCOL[(i<0?0:i)%PCOL.length]}
 function vAgenda(){
   const vacio=sinCatalogo();if(vacio)return vacio;
-  const L=lunesDe(S.agDia),H=horario(),dia=citasDe(S.agDia);
+  const L=lunesDe(S.agDia),H=horasDia(S.agDia),dia=citasDe(S.agDia);
   const activas=S.pros.filter(p=>p.activo!==false);
   const trabajan=activas.filter(p=>(horPro(p,S.agDia)&&!bloqueadoTodoDia(p.id,S.agDia))||dia.some(c=>c.profId===p.id&&c.tipo!=="bloqueo"&&activa(c)));
   const pros=S.agTodas||S.myPro?activas:(trabajan.length?trabajan:activas);
@@ -865,14 +868,15 @@ function formCita(){const F=S.form,pro=S.pros.find(p=>p.id===F.pro);
   const precio=items.reduce((a,s)=>a+(Number(s.precio)||0),0);
   const cli=S.clientas.find(c=>c.id===F.cliId);
   return{F,pro,items,dur,precio,cli}}
-function opcHoras(sel){const H=horario();let o=`<option value="">Hora…</option>`;for(let m=H.a;m<=H.b;m+=PASO)o+=`<option ${fromMin(m)===sel?"selected":""}>${fromMin(m)}</option>`;return o}
+function horasDia(f){const H=horario();if(f)[horLocal(f),...S.pros.filter(p=>p.activo!==false).map(p=>horPro(p,f))].filter(Boolean).forEach(h=>{H.a=Math.min(H.a,h.a);H.b=Math.max(H.b,h.b)});H.a=Math.floor(H.a/30)*30;return H}
+function opcHoras(sel){const H=horasDia(S.form&&S.form.fecha);if(sel)H.a=Math.min(H.a,toMin(sel));let o=`<option value="">Hora…</option>`;for(let m=H.a;m<=H.b;m+=PASO)o+=`<option ${fromMin(m)===sel?"selected":""}>${fromMin(m)}</option>`;return o}
 function pickClientas(q){q=String(q||"").trim().toLowerCase();if(q.length<2)return"";if(S.myPro)return"";if(!S.cliLoaded){cliCargar();return`<span class="muted" style="font-size:13px">Cargando clientas…</span>`}const dq=q.replace(/\D/g,"");
   const m=S.clientas.filter(c=>String(c.nombre||"").toLowerCase().includes(q)||(dq.length>=3&&String(c.telefono||"").replace(/\D/g,"").includes(dq))).slice(0,6);
   return m.map(c=>`<button data-act="f-cli-pick" data-id="${esc(c.id)}"><b>${esc(c.nombre)}</b> <span class="muted">${esc(c.telefono||"")}</span></button>`).join("")||`<span class="muted" style="font-size:13px">No está registrada: completa nombre y teléfono abajo y se crea al guardar.</span>`}
 function vForm(){const {F,pro,items,dur,precio,cli}=formCita();const pros=S.pros.filter(p=>p.activo!==false);
   const servs=S.servs.filter(s=>s.activo!==false);const cats={};servs.forEach(s=>{(cats[s.categoria||"Servicios"]=cats[s.categoria||"Servicios"]||[]).push(s)});
   const tmp={id:F.id,profId:F.pro,fecha:F.fecha,hora:F.hora,dur};const ch=F.pro&&F.hora?choques(tmp,S.citasSem.filter(c=>c.fecha===F.fecha)):[];
-  const fuera=F.hora&&toMin(F.hora)+dur>horario().b;
+  const fuera=F.hora&&toMin(F.hora)+dur>horasDia(F.fecha).b;
   return `<div class="sheet-top"><h3>${F.id?"Editar":"Nueva"} ${F.tipo==="bloqueo"?"bloqueo de horario":"cita"}</h3><button class="x" data-act="sheet-close" aria-label="Cerrar">×</button></div>
   ${F.id?"":`<div class="chips"><button class="chip" style="min-height:44px;padding:8px 14px;font-size:15px" data-act="f-tipo" data-k="cita" aria-pressed="${F.tipo==="cita"}">Cita</button><button class="chip" style="min-height:44px;padding:8px 14px;font-size:15px" data-act="f-tipo" data-k="bloqueo" aria-pressed="${F.tipo==="bloqueo"}">Bloquear horario</button></div>`}
   <div class="step" style="gap:8px"><h2>Profesional</h2><div class="chips">${pros.map(p=>`<button class="chip" style="min-height:44px;padding:8px 14px;font-size:15px" data-act="f-pro" data-id="${esc(p.id)}" aria-pressed="${p.id===F.pro}">${esc(p.nombre)}</button>`).join("")}</div></div>
@@ -1001,9 +1005,6 @@ function syncOcup(a,b){if(S.myPro||!S.db)return;const h0=hoy();ocLoad();let camb
 
 /* --- Reserva web automática: cada solicitud nueva entra sola a la agenda si la hora está libre --- */
 let _autoBusy=false;const _autoFail={};
-function horPro(p,f){const[yy,mm,dd]=f.split("-").map(Number);const dw=new Date(yy,mm-1,dd).getDay();
-  if(p&&p.horario)return horSem(p,f);
-  const H=horario();return{a:H.a,b:(dw===6&&S.cfg.cierraSab)?toMin(S.cfg.cierraSab):H.b}}
 async function autoAgendar(lista){if(_autoBusy||S.myPro||!S.db)return;if(!S.pros.length||!S.servs.length||!S.cliLoaded){cliCargar();clearTimeout(S._autoT);S._autoT=setTimeout(()=>autoAgendar(lista),3000);return}_autoBusy=true;
   try{const ahora=Date.now();
     for(const s of lista){if(_autoFail[s.id])continue;
