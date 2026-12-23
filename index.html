@@ -385,7 +385,7 @@ function vRegistrar(){
   const items=Object.entries(sel.items).map(([id,q])=>({s:S.servs.find(x=>x.id===id),q})).filter(x=>x.s&&x.q>0);
   const lista=items.reduce((a,x)=>a+(Number(x.s.precio)||0)*x.q,0);
   const cobrado=sel.manual?int(sel.cobrado):lista;
-  const r=calc(cobrado,pro?pro.comision:0,S.cfg.base);
+  const r=calc(cobrado,pro?pro.comision:0,S.cfg.base);const cj=conjOn();
   const cats={};servs.forEach(s=>{(cats[s.categoria||"Servicios"]=cats[s.categoria||"Servicios"]||[]).push(s)});
   const puede=pro&&cobrado>0&&!S.saving;
   return `
@@ -405,7 +405,7 @@ function vRegistrar(){
         ${Object.entries(cats).map(([c,arr])=>`<div class="cat" data-cat="${esc(c)}" ${svcVisible(S.svcQ,null,arr)?"":"hidden"}>${esc(c)}</div><div class="svc-grid" data-cat="${esc(c)}" ${svcVisible(S.svcQ,null,arr)?"":"hidden"}>${arr.map(s=>{const q=sel.items[s.id]||0;return`<button class="svc" data-act="svc" data-id="${esc(s.id)}" data-on="${q>0}" data-txt="${esc(svcNorm(s.nombre+" "+(s.categoria||"")))}" ${svcVisible(S.svcQ,s)||q>0?"":"hidden"}><b>${esc(s.nombre)}</b><span class="p">${clp(s.precio)}</span>${q>0?`<span class="qty">${q}</span>`:""}</button>`}).join("")}</div>`).join("")}
       </div>
     </div>
-    ${items.length?`<button class="ir-cobro" data-act="ir-cobro">Ir al cobro · ${clp(cobrado)}</button>`:""}
+    ${items.length?`<button class="ir-cobro" data-act="ir-cobro">Ir al cobro · ${clp(cobrado+(cj?comboTotal():0))}</button>`:""}
     <div class="panel sticky" id="panel-cobro" aria-label="Resumen del cobro">
       <h2>3. Cobro</h2>
       ${items.length?`<div class="sel-list">${items.map(x=>`<div class="sel-item"><span>${x.q>1?x.q+" × ":""}${esc(x.s.nombre)}</span><span class="row-btns"><span class="num">${clp((Number(x.s.precio)||0)*x.q)}</span><button class="mini" data-act="menos" data-id="${esc(x.s.id)}" aria-label="Quitar uno">−</button></span></div>`).join("")}</div>`:`<p class="muted">Toca uno o más servicios.</p>`}
@@ -416,18 +416,25 @@ function vRegistrar(){
       ${sel.manual&&cobrado!==lista&&lista>0?`<div class="note warn">Cobrado distinto a la lista de precios (${clp(lista)}). Diferencia ${clp(cobrado-lista)}. <button class="mini" data-act="reset-cobrado">Volver al precio de lista</button></div>`:""}
       <div class="step" style="gap:8px"><span class="muted" style="font-size:13px;font-weight:600">Medio de pago</span>
         <div class="chips">${MEDIOS.map(([k,l])=>`<button class="chip" style="font-size:14px;padding:10px 14px;min-height:44px" data-act="medio" data-k="${k}" aria-pressed="${sel.medio===k}">${l}</button>`).join("")}</div></div>
-      ${sel.medio==="giftcard"?`<label for="f-gc">Código de la gift card<input id="f-gc" class="m" value="${esc(sel.gc||"")}" placeholder="Ej. NUA-7K2P" style="text-transform:uppercase"></label><p class="muted" style="font-size:12px">El monto se descuenta del saldo de la gift card. Tu comisión se calcula igual que siempre.</p>`:""}${sel.medio==="tarjeta"?`<label for="f-op">N° de operación o de boleta<input id="f-op" class="m" inputmode="numeric" value="${esc(sel.op)}" placeholder="Ej. 186263056396"></label><p class="muted" style="font-size:12px">Si dos profesionales atendieron a la misma clienta con un solo voucher, cada una registra solo sus servicios y su parte de la propina, con el mismo número de operación.</p>`:""}
+      ${sel.medio==="giftcard"?`<label for="f-gc">Código de la gift card<input id="f-gc" class="m" value="${esc(sel.gc||"")}" placeholder="Ej. NUA-7K2P" style="text-transform:uppercase"></label><p class="muted" style="font-size:12px">El monto se descuenta del saldo de la gift card. Tu comisión se calcula igual que siempre.</p>`:""}${sel.medio==="tarjeta"?`<label for="f-op">N° de operación o de boleta<input id="f-op" class="m" inputmode="numeric" value="${esc(sel.op)}" placeholder="Ej. 186263056396"></label>${cj?"":`<p class="muted" style="font-size:12px">Si dos profesionales atendieron a la misma clienta con un solo voucher, usa “Sumar otra profesional”. Si cada una registra por separado, que ponga solo sus servicios y su parte de la propina, con el mismo número de operación.</p>`}`:""}
       ${S.admin?`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px"><label for="f-fecha">Fecha del servicio<input id="f-fecha" type="date" max="${hoy()}" value="${esc(sel.fecha||hoy())}"></label>${sel.fecha&&sel.fecha!==hoy()?`<label for="f-hora">Hora del cobro<input id="f-hora" type="time" value="${esc(sel.hora||"")}"></label>`:""}</div>${sel.fecha&&sel.fecha!==hoy()?`<p class="muted" style="font-size:12px">Estás registrando un servicio de otro día. Usa la hora del voucher para que cuadre con Mercado Pago.</p>`:""}`:""}
-      ${sel.medio==="tarjeta"&&pointOn()?vCombo(cobrado,puede)+vPoint(cobrado+comboTotal(),(puede||((S.combo||[]).length>0&&!Object.keys(sel.items).length))&&!S.saving):""}
+      ${vConjPend()}${sel.editId?"":vCombo(cobrado,puede)}
+      ${sel.medio==="tarjeta"&&pointOn()?vPoint(cobrado+comboTotal(),(puede||((S.combo||[]).length>0&&!Object.keys(sel.items).length))&&!S.saving):""}
       <label for="f-nota">Nota (opcional)<input id="f-nota" value="${esc(sel.nota)}" placeholder="Ej. descuento clienta frecuente"></label>
       <div id="preview" class="step" style="gap:6px;border-top:1px solid var(--line);padding-top:12px">${preview(cobrado,pro,r)}</div>
       ${sel.editId?`<div class="note info"><b>Estás editando un servicio ya registrado</b><span>${esc((sel.orig&&sel.orig.profNombre)||"")} · ${esc(sel.fecha||"")} ${esc(sel.hora||"")}. Agrega o quita servicios y revisa el monto cobrado; al guardar se reemplaza el registro anterior.</span></div>`:""}
-      <button class="btn" data-act="guardar" ${puede?"":"disabled"}>${S.saving?"Guardando…":sel.editId?"Guardar cambios":"Guardar servicio"}</button><p id="reg-falta" class="falta" ${regFalta()?"":"hidden"}>${esc(regFalta())}</p>${sel.editId?` <button class="btn sec" data-act="cancelar-edicion">Cancelar edición</button>`:""}
+      <button class="btn" data-act="guardar" ${(cj?conjListo():puede)?"":"disabled"}>${S.saving?"Guardando…":sel.editId?"Guardar cambios":cj?conjBtn():"Guardar servicio"}</button><p id="reg-falta" class="falta" ${regFalta()?"":"hidden"}>${esc(regFalta())}</p>${sel.editId?` <button class="btn sec" data-act="cancelar-edicion">Cancelar edición</button>`:""}
     </div>
   </div>`}`;
 }
 function preview(cobrado,pro,r){
   const prop=int(S.sel.propina);
+  if(conjOn()){const L=conjLineas(),tot=L.reduce((a,l)=>a+lineaVenta(l),0),c=calc(tot,0,S.cfg.base);
+    return `<div class="line"><span class="muted">Compra (sin IVA)</span><b>${clp(c.neto)}</b></div>
+  <div class="line"><span class="muted">IVA 19%</span><b>${clp(c.iva)}</b></div>
+  ${L.map(l=>{const p=proX(l.pro)||{};return`<div class="line"><span>${esc(p.nombre||"")}${S.rol==="caja"||p.otra?"":` <span class="muted">(comisión ${p.comision||0}%: ${clp(calc(lineaVenta(l),p.comision,S.cfg.base).com)})</span>`}</span><b>${clp(lineaVenta(l))}</b></div>`}).join("")}
+  <div class="line"><span>Propina (se reparte según cada servicio)</span><b>${clp(prop)}</b></div>
+  <div class="line big"><span>Total del cobro conjunto</span><b>${clp(tot+prop)}</b></div>`}
   return `<div class="line"><span class="muted">Compra (sin IVA)</span><b>${clp(r.neto)}</b></div>
   <div class="line"><span class="muted">IVA 19%</span><b>${clp(r.iva)}</b></div>
   ${S.rol==="caja"||(pro&&pro.otra)?"":`<div class="line"><span>Comisión ${pro?esc(pro.nombre)+" ("+(pro.comision||0)+"%)":"profesional"}</span><b>${clp(r.com)}</b></div>`}
@@ -439,7 +446,7 @@ function refreshPreview(){
   const lista=Object.entries(sel.items).reduce((a,[id,q])=>{const s=S.servs.find(x=>x.id===id);return a+(s?(Number(s.precio)||0)*q:0)},0);
   const cobrado=sel.manual?int(sel.cobrado):lista;
   const p=$("#preview");if(p)p.innerHTML=preview(cobrado,pro,calc(cobrado,pro?pro.comision:0,S.cfg.base));
-  const b=document.querySelector('[data-act="guardar"]');if(b)b.disabled=!(pro&&cobrado>0&&!S.saving);
+  const b=document.querySelector('[data-act="guardar"]');if(b){b.disabled=conjOn()?!conjListo():!(pro&&cobrado>0&&!S.saving);if(conjOn()&&!S.saving)b.textContent=conjBtn()}
   const pb=document.querySelector('[data-act="pt-cobrar"]');if(pb){const ct=comboTotal(),solo=(S.combo||[]).length>0&&!Object.keys(sel.items).length,tot=(solo?0:cobrado)+ct;pb.textContent="Cobrar "+clp(tot)+" en la máquina";pb.disabled=!(((pro&&cobrado>0)||solo)&&tot>=100&&!S.saving)}const pf=$("#pt-falta");if(pf)pf.textContent=ptFalta();const rf=$("#reg-falta");if(rf){const m=regFalta();rf.textContent=m;rf.hidden=!m}
 }
 
@@ -447,7 +454,7 @@ function resumen(regs){
   const ok=regs.filter(r=>r.estado!=="anulado");
   const t={n:ok.length,venta:0,prop:0,neto:0,iva:0,com:0,porMedio:{tarjeta:{n:0,v:0,p:0},efectivo:{n:0,v:0,p:0},transferencia:{n:0,v:0,p:0}},porPro:{}};
   ok.forEach(r=>{const c=calc(r.venta,r.comisionPct,r.base,r.medio);t.venta+=r.venta;t.prop+=r.propina||0;t.neto+=c.neto;t.iva+=c.iva;t.com+=c.com;
-    const m=t.porMedio[r.medio]||(t.porMedio[r.medio]={n:0,v:0,p:0});const op=String(r.operacion||"").trim();if(!m.ops)m.ops=new Set();if(op){if(!m.ops.has(op)){m.ops.add(op);m.n++}}else m.n++;m.v+=r.venta;m.p+=r.propina||0;
+    const m=t.porMedio[r.medio]||(t.porMedio[r.medio]={n:0,v:0,p:0});const op=String(r.operacion||r.conjuntoId||"").trim();if(!m.ops)m.ops=new Set();if(op){if(!m.ops.has(op)){m.ops.add(op);m.n++}}else m.n++;m.v+=r.venta;m.p+=r.propina||0;
     const k=r.profId;const pp=t.porPro[k]||(t.porPro[k]={id:k,nombre:r.profNombre,modelo:r.modelo,n:0,venta:0,neto:0,iva:0,com:0,prop:0});
     pp.n++;pp.venta+=r.venta;pp.neto+=c.neto;pp.iva+=c.iva;pp.com+=c.com;pp.prop+=r.propina||0});
   return t;
@@ -514,7 +521,7 @@ function vCierre(){
         ${fila("Efectivo (venta + propina)",t.porMedio.efectivo.v+t.porMedio.efectivo.p,ef)}
       </tbody></table></div>
       <div class="note info"><b>Cómo leer las diferencias</b><span>"Cobro sin registro": la máquina cobró algo que nadie anotó aquí. "Registro sin cobro": alguien registró un servicio que no pasó por la máquina, o se anotó con otro medio de pago. Revisa los números de operación en la pestaña Día.</span></div>
-      ${t.porMedio.transferencia.n?`<div class="note warn">Hay ${t.porMedio.transferencia.n} servicio(s) pagados por transferencia (${clp(t.porMedio.transferencia.v+t.porMedio.transferencia.p)}). Revisa que hayan llegado a la cuenta de la sociedad y no a una cuenta personal.</div>`:""}
+      ${t.porMedio.transferencia.n?`<div class="note warn">Hay ${t.porMedio.transferencia.n} pago(s) por transferencia (${clp(t.porMedio.transferencia.v+t.porMedio.transferencia.p)}). Revisa que hayan llegado a la cuenta de la sociedad y no a una cuenta personal.</div>`:""}
       ${(()=>{const gv=gcPseudo(),cj=S.regsDia.filter(r=>r.estado!=="anulado"&&r.medio==="giftcard");return gv.length||cj.length?`<div class="note info"><b>Gift cards del día</b><span>Vendidas: ${gv.length} por ${clp(gv.reduce((a,g)=>a+g.venta,0))} (ya están sumadas arriba según su medio de pago). Canjeadas: ${cj.length} servicio(s) por ${clp(cj.reduce((a,r)=>a+(+r.venta||0),0))}: no pasan por la máquina ni por la caja porque se cobraron el día de la venta.</span></div>`:""})()}
     </div>
   </div>
@@ -1076,8 +1083,9 @@ function vDet(){const c=citaPorId(S.det);if(!c){S.det=null;return""}cliCargar();
     <p class="status">${c.avisado?"Confirmación enviada "+esc(new Date(c.avisado).toLocaleString("es-CL"))+". ":""}${c.recordado?"Recordatorio enviado "+esc(new Date(c.recordado).toLocaleString("es-CL"))+".":""}${!c.avisado&&!c.recordado?"Se abre WhatsApp con el mensaje listo; solo hay que tocar enviar.":""}</p></div>
   <div class="row-btns">${c.registroId?"":`<button class="btn" data-act="c-cobrar" data-id="${esc(c.id)}">Cobrar en caja</button>`}<button class="btn sec" data-act="c-editar" data-id="${esc(c.id)}">Editar o mover</button>${c.clientaId&&!S.myPro?`<button class="btn sec" data-act="cli-abrir" data-id="${esc(c.clientaId)}">Ver ficha</button>`:""}</div>`}
 function vSheet(){if(!S.form&&!S.det)return"";return`<div class="sheet-bg" data-act="sheet-bg"><div class="sheet" role="dialog" aria-modal="true">${S.form?vForm():vDet()}</div></div>`}
-function cobrarCita(c){const items={};(c.servicios||[]).forEach(s=>{if(S.servs.find(x=>x.id===s.id))items[s.id]=(items[s.id]||0)+1});
+function cobrarCita(c){const cj=(S.combo||[]).length?S.sel:null;const items={};(c.servicios||[]).forEach(s=>{if(S.servs.find(x=>x.id===s.id))items[s.id]=(items[s.id]||0)+1});
   S.sel={pro:c.profId,items,cobrado:null,manual:false,propina:"",medio:c.gc?"giftcard":"tarjeta",gc:c.gc?c.gc.id:"",op:"",nota:"",citaId:c.id,clientaId:c.clientaId||"",clientaNombre:c.clientaNombre||""};
+  if(cj)Object.assign(S.sel,{op:cj.op||"",propina:cj.propina||"",fecha:cj.fecha||"",hora:cj.hora||""},c.gc?{}:{medio:cj.medio});
   S.det=null;S.tab="registrar";render();window.scrollTo(0,0)}
 
 /* ---------- Clientas ---------- */
@@ -1198,7 +1206,7 @@ document.addEventListener("click",async ev=>{
   if(a==="cfg-agenda"){const v=k=>$(k).value.trim();
     await S.db.doc("config/general").set(Object.assign({},S.cfg,{local:v("#cf-local")||"NÚASPA",direccion:v("#cf-dir"),whatsapp:v("#cf-wsp"),abre:v("#cf-abre")||"10:00",cierra:v("#cf-cierra")||"20:00",instagram:v("#cf-ig").replace(/^@/,""),cierraSab:v("#cf-cierra-sab"),cerrados:[0,1,2,3,4,5,6].filter(i=>{const c=$("#cf-cd-"+i);return c&&c.checked})}));toast("Datos de la agenda guardados");return}
   if(a==="ir-cobro"){const pc=$("#panel-cobro");if(pc)pc.scrollIntoView({behavior:"smooth",block:"start"});return}
-  if(a==="sel-limpiar"){S.sel={pro:null,items:{},cobrado:null,manual:false,propina:"",medio:"tarjeta",op:"",nota:""};render();return}
+  if(a==="sel-limpiar"){const cj=(S.combo||[]).length?S.sel:null;S.sel={pro:null,items:{},cobrado:null,manual:false,propina:cj?cj.propina:"",medio:cj?cj.medio:"tarjeta",op:cj?cj.op:"",nota:""};if(cj)Object.assign(S.sel,{fecha:cj.fecha||"",hora:cj.hora||""});render();return}
   if(a==="pro"){sel.pro=sel.pro===id?null:id;render();return}
   if(a==="svc"){sel.items[id]=(sel.items[id]||0)+1;const hadQ=!!S.svcQ;S.svcQ="";render();if(hadQ){const q=$("#svc-q");if(q){q.value="";q.blur()}svcAplicar()}return}
   if(a==="menos"){sel.items[id]=Math.max(0,(sel.items[id]||0)-1);if(!sel.items[id])delete sel.items[id];render();return}
@@ -1206,8 +1214,10 @@ document.addEventListener("click",async ev=>{
   if(a==="reset-cobrado"){sel.manual=false;sel.cobrado=null;render();return}
   if(a==="combo-add"){const sel=S.sel,pro=proX(sel.pro);const v=ventaSel();if(!pro||!Object.keys(sel.items).length||!(v>0)){toast("Elige profesional y servicio antes de sumarla");return}
     (S.combo=S.combo||[]).push(JSON.parse(JSON.stringify({pro:sel.pro,items:sel.items,cobrado:sel.cobrado,manual:sel.manual,nota:sel.nota||"",citaId:sel.citaId||"",clientaId:sel.clientaId||"",clientaNombre:sel.clientaNombre||"",fecha:sel.fecha||"",hora:sel.hora||""})));
-    S.sel={pro:null,items:{},cobrado:null,manual:false,propina:"",medio:"tarjeta",op:"",nota:"",fecha:sel.fecha};toast(pro.nombre+" quedó en el cobro conjunto. Ahora elige la otra profesional y su servicio");render();return}
+    S.sel={pro:null,items:{},cobrado:null,manual:false,propina:sel.propina||"",medio:sel.medio,op:sel.op||"",nota:"",fecha:sel.fecha,hora:sel.hora||""};toast(pro.nombre+" quedó en el cobro conjunto. Ahora elige la otra profesional y su servicio");render();return}
   if(a==="combo-del"){(S.combo||[]).splice(+b.dataset.i,1);render();return}
+  if(a==="conj-reintentar")return conjReintentar();
+  if(a==="conj-descartar"){S.conjPend=null;render();return}
   if(a==="pt-cobrar")return cobrarPoint();
   if(a==="pt-cancelar")return cancelarPoint();
   if(a==="pt-limpiar"){S.point=null;return render()}
@@ -1217,8 +1227,9 @@ document.addEventListener("click",async ev=>{
     try{await mpApi("/app-cred",{method:"POST",body:JSON.stringify({client_id:id,client_secret:sec})});$("#pt-csec").value="";toast("Credenciales guardadas en el servidor")}catch(e){toast("No se guardaron: "+e.message)}return}
   if(a==="pt-term"){try{await S.db.doc("config/general").set(Object.assign({},S.cfg,{pointTerminal:b.dataset.id}));toast("Máquina seleccionada")}catch(e){fail(e)}return}
   if(a==="pt-modo")return ptModo(b.dataset.m);
-  if(a==="guardar")return guardar();
+  if(a==="guardar")return conjOn()?guardarConjunto():guardar();
   if(a==="editar"){const r=S.regsDia.find(x=>x.id===id);if(!r)return;
+    if((S.combo||[]).length){toast("Hay un cobro conjunto sin terminar en Registrar: guárdalo o quítalo antes de editar otro servicio");return}
     S.sel={pro:r.profId,items:Object.fromEntries((r.servicios||[]).map(s=>[s.id,s.cantidad||1])),cobrado:r.venta,manual:r.venta!==r.precioLista,propina:r.propina?String(r.propina):"",medio:r.medio||"tarjeta",op:r.operacion||"",nota:r.nota||"",fecha:r.fecha,hora:r.hora,editId:r.id,orig:r,citaId:r.citaId||"",clientaId:r.clientaId||"",clientaNombre:r.clientaNombre||""};
     S.tab="registrar";render();window.scrollTo(0,0);toast("Editando el servicio de "+r.profNombre+" de las "+r.hora);return}
   if(a==="cancelar-edicion"){S.sel={pro:null,items:{},cobrado:null,manual:false,propina:"",medio:"tarjeta",op:"",nota:""};S.tab="hoy";render();return}
@@ -1340,19 +1351,34 @@ function vPoint(total,puede){const P=S.point;
     return `<div class="note ${lento?"risk":"info"}"><b>${tomada?"El cobro ya está en la máquina: "+clp(P.total):"Cobro enviado ("+clp(P.total)+"). Esperando que la máquina lo tome…"}</b><span>${tomada?"Pide a la clienta que pague en la máquina. No cierres esta pantalla.":lento?"La máquina aún no lo recibe. Toca <b>Actualizar</b> en la máquina; si sigue igual, reiníciala.":"No cierres esta pantalla."}${P.errN?` <span class="muted">(sin respuesta de Mercado Pago ${P.errN} ${P.errN===1?"vez":"veces"}: ${esc(P.errMsg||"")})</span>`:""} <button class="mini" data-act="pt-cancelar">Cancelar cobro</button></span></div>`}
   if(P.estado==="pagado")return `<div class="note ok"><b>Pago aprobado: ${clp(P.total)}</b><span>Guardando el servicio…</span></div>`;
   return `<div class="note risk"><b>${esc(P.titulo||"No se completó el cobro")}</b><span>${esc(P.msg||"")} <button class="mini" data-act="pt-limpiar">Entendido</button></span></div>`}
-function regFalta(){const sel=S.sel;const f=[];if(!proX(sel.pro))f.push("la profesional");if(!Object.keys(sel.items).length)f.push("al menos un servicio");
+function regFalta(){const sel=S.sel;const f=[];if(conjOn())return conjFalta();if(!proX(sel.pro))f.push("la profesional");if(!Object.keys(sel.items).length)f.push("al menos un servicio");
   if(f.length)return"⚠ Para guardar falta elegir "+f.join(" y ")+".";if(!(ventaSel()>0))return"⚠ Falta el monto cobrado.";
   if(sel.medio==="giftcard"&&!String(sel.gc||"").trim())return"⚠ Falta el código de la gift card.";
   if(sel.medio==="tarjeta"&&!String(sel.op||"").trim()&&!pointOn())return"⚠ Falta el N° de operación o de boleta del voucher (puedes guardar igual, pero cuesta cuadrar la caja).";return""}
 function ptFalta(){const sel=S.sel;const f=[];if(!proX(sel.pro))f.push("la profesional");if(!Object.keys(sel.items).length)f.push("el servicio");const t=ventaSel();if(!f.length&&t<100)return"El monto mínimo para cobrar en la máquina es $100.";return f.length?"Para cobrar falta elegir "+f.join(" y ")+".":""}
 function lineaVenta(l){const lista=Object.entries(l.items||{}).reduce((a,[id,q])=>{const s=S.servs.find(x=>x.id===id);return a+(s?(Number(s.precio)||0)*q:0)},0);return l.manual?int(l.cobrado):lista}
 function comboTotal(){return (S.combo||[]).reduce((a,l)=>a+lineaVenta(l),0)}
-function vCombo(cobrado,puede){const L=S.combo||[];if(S.point)return"";
+const CONJ_TXT={tarjeta:"un voucher",transferencia:"una transferencia",efectivo:"un pago en efectivo"};
+/* Cobro conjunto: varias profesionales, un solo pago. Las líneas sumadas (S.combo) se ven siempre, con cualquier medio de pago. */
+function conjOn(){return(S.combo||[]).length>0&&!S.sel.editId}
+function conjActual(){const sel=S.sel;return proX(sel.pro)&&Object.keys(sel.items).length&&ventaSel()>0?{pro:sel.pro,items:sel.items,cobrado:sel.cobrado,manual:sel.manual,nota:sel.nota||"",citaId:sel.citaId||"",clientaId:sel.clientaId||"",clientaNombre:sel.clientaNombre||""}:null}
+function conjLineas(){const x=conjActual();return(S.combo||[]).concat(x?[x]:[])}
+function conjEnMaquina(){return!!S.point&&S.point.estado!=="error"}
+function conjFalta(){const sel=S.sel;if(conjEnMaquina())return"";
+  if(sel.medio==="giftcard")return"⚠ Un cobro conjunto no se puede pagar con gift card: elige otro medio, o quita a la profesional sumada y registra cada servicio por separado.";
+  if(Object.keys(sel.items).length){if(!proX(sel.pro))return"⚠ Falta elegir quién hizo el otro servicio.";if(!(ventaSel()>0))return"⚠ Falta el monto cobrado."}
+  if(conjLineas().length<2)return"⚠ Falta elegir la otra profesional y su servicio.";
+  if(sel.medio==="tarjeta"&&!String(sel.op||"").trim()&&!pointOn())return"⚠ Falta el N° de operación o de boleta del voucher (puedes guardar igual, pero cuesta cuadrar la caja).";return""}
+function conjListo(){const sel=S.sel;if(S.saving||conjEnMaquina()||sel.medio==="giftcard")return false;if(Object.keys(sel.items).length&&!conjActual())return false;return conjLineas().length>1}
+function conjBtn(){const L=conjLineas();return L.length>1?"Guardar los "+L.length+" servicios · "+clp(L.reduce((a,l)=>a+lineaVenta(l),0)+int(S.sel.propina)):"Guardar cobro conjunto"}
+function vConjPend(){const P=S.conjPend;if(!P)return"";
+  return `<div class="note risk" role="alert"><b>Quedó sin guardar: ${esc(P.docs.map(d=>d.profNombre+" "+clp(d.venta)).join(", "))}</b><span>Es parte de un cobro conjunto que ya se guardó en parte. ${P.red?"Se cortó internet: antes de reintentar, pide a la administradora que mire en Día si ya aparece. ":""}<button class="mini" data-act="conj-reintentar" ${S.saving?"disabled":""}>Reintentar</button> <button class="mini" data-act="conj-descartar">Quitar aviso</button></span></div>`}
+function vCombo(cobrado,puede){const L=S.combo||[];if(conjEnMaquina()||(!L.length&&S.point))return"";const maq=S.sel.medio==="tarjeta"&&pointOn();if(!L.length&&S.sel.medio==="giftcard")return"";
   const filas=L.map((l,i)=>{const p=proX(l.pro)||{};const n=Object.keys(l.items).map(id=>(S.servs.find(x=>x.id===id)||{}).nombre).filter(Boolean).join(", ");
     return `<div class="sel-item"><span><b>${esc(p.nombre||"")}</b> · ${esc(n)}${l.clientaNombre?` <span class="muted">(${esc(l.clientaNombre)})</span>`:""}</span><span class="row-btns"><span class="num">${clp(lineaVenta(l))}</span><button class="mini" data-act="combo-del" data-i="${i}" aria-label="Quitar">−</button></span></div>`}).join("");
   return `<div class="step" style="gap:6px;border:1.5px dashed var(--line);padding:10px 12px">
-    ${L.length?`<b style="font-size:14px">Cobro conjunto: una sola pasada de tarjeta</b>${filas}<p class="muted" style="font-size:12px">Ahora elige la otra profesional y su servicio; el botón de abajo cobra todo junto. Cada profesional queda con su servicio y su comisión, y la propina se reparte en proporción a cada servicio.</p>`:`<span class="muted" style="font-size:13px">¿Una clienta paga también el servicio de otra persona, atendida por otra profesional?</span>`}
-    <button class="mini" data-act="combo-add" ${puede?"":"disabled"}>+ Sumar otra profesional a este mismo cobro</button></div>`}
+    ${L.length?`<b style="font-size:14px">Cobro conjunto: ${maq?"una sola pasada de tarjeta":"un solo pago"}</b>${filas}<p class="muted" style="font-size:12px">Ahora elige la otra profesional y su servicio; el botón de abajo ${maq?"cobra":"guarda"} todo junto. Cada profesional queda con su servicio y su comisión, y la propina se reparte en proporción a cada servicio.</p>`:`<span class="muted" style="font-size:13px">¿Atendieron dos profesionales y la clienta paga todo junto?</span>`}
+    <button class="mini" data-act="combo-add" ${puede&&S.sel.medio!=="giftcard"?"":"disabled"}>+ Sumar otra profesional a este mismo cobro</button></div>`}
 function ventaSel(){const sel=S.sel;const lista=Object.entries(sel.items).reduce((a,[id,q])=>{const s=S.servs.find(x=>x.id===id);return a+(s?(Number(s.precio)||0)*q:0)},0);return sel.manual?int(sel.cobrado):lista}
 async function cobrarPoint(){const sel=S.sel,pro=proX(sel.pro);if(S.point)return;
   const actual=pro&&Object.keys(sel.items).length&&ventaSel()>0?[JSON.parse(JSON.stringify({pro:sel.pro,items:sel.items,cobrado:sel.cobrado,manual:sel.manual,nota:sel.nota||"",citaId:sel.citaId||"",clientaId:sel.clientaId||"",clientaNombre:sel.clientaNombre||"",fecha:sel.fecha||"",hora:sel.hora||""}))]:[];
@@ -1408,6 +1434,61 @@ async function ptEstado(){try{S.ptStatus=await mpApi("/status");render()}catch(e
 async function ptLink(){try{const d=await mpApi("/oauth/link",{method:"POST"});window.open(d.url,"_blank","noopener");toast("Se abrió Mercado Pago: autoriza con la cuenta del salón")}catch(e){toast("No se pudo generar el enlace: "+e.message)}}
 async function ptModo(m){if(!S.cfg.pointTerminal)return;try{await mpApi("/terminal-mode",{method:"POST",body:JSON.stringify({terminal_id:S.cfg.pointTerminal,mode:m})});
   S.ptLive=m;if(S.admin){try{await S.db.doc("config/general").set(Object.assign({},S.cfg,{pointIntegrado:m==="PDV"}))}catch(e){}}render();toast(m==="PDV"?"Modo integrado activado: reinicia la máquina":"Modo normal activado: reinicia la máquina");ptEstado()}catch(e){toast("No se pudo cambiar el modo: "+e.message)}}
+/* Arma el registro de un servicio (y aparte el de los productos vendidos junto a él) */
+function armaRegistro(sel,pro,now,gc){
+  const items=Object.entries(sel.items).map(([id,q])=>{const s=S.servs.find(x=>x.id===id);return s?{id,nombre:s.nombre,categoria:s.categoria||"",precioLista:Number(s.precio)||0,cantidad:q}:null}).filter(Boolean);
+  const lista=items.reduce((a,x)=>a+x.precioLista*x.cantidad,0),venta=sel.manual?int(sel.cobrado):lista,pasada=!!(S.admin&&sel.fecha&&sel.fecha<ymd(now));
+  const doc={fecha:pasada?sel.fecha:ymd(now),hora:pasada?sel.hora:now.toTimeString().slice(0,5),creado:now.toISOString(),atrasado:pasada,
+    profId:pro.id,profNombre:pro.nombre,modelo:pro.modelo||"",comisionPct:Number(pro.comision)||0,base:S.cfg.base==="bruto"?"bruto":"neto",
+    servicios:items,precioLista:lista,venta,propina:int(sel.propina),medio:sel.medio,operacion:sel.medio==="tarjeta"?sel.op.trim():"",nota:sel.nota.trim(),estado:"ok",
+    citaId:sel.citaId||"",clientaId:sel.clientaId||"",clientaNombre:sel.clientaNombre||"",giftcard:gc?gc.id:"",...(sel.mp||{})};
+  const esProd=x=>/producto/i.test(x.categoria||"");const pItems=items.filter(esProd);const pLista=pItems.reduce((a,x)=>a+x.precioLista*x.cantidad,0);
+  let docProd=null;
+  if(pItems.length&&!gc){
+    if(pItems.length===items.length){Object.assign(doc,{profId:"salon",profNombre:"Salón (venta de producto)",modelo:"producto",comisionPct:0})}
+    else if(pLista<venta){docProd=Object.assign({},doc,{profId:"salon",profNombre:"Salón (venta de producto)",modelo:"producto",comisionPct:0,servicios:pItems,precioLista:pLista,venta:pLista,propina:0,citaId:"",nota:("Producto vendido junto al servicio de "+pro.nombre+". "+doc.nota).trim()});
+      doc.servicios=items.filter(x=>!esProd(x));doc.precioLista=lista-pLista;doc.venta=venta-pLista}
+  }
+  return{doc,docProd}}
+/* Cobro conjunto sin la máquina: un registro por profesional. Los del salón van en un solo lote (se guardan todos o ninguno), así un reintento no duplica. */
+async function guardarConjunto(){const sel=S.sel;if(S.saving)return;
+  if(conjEnMaquina()){toast("Hay un cobro en la máquina: espera a que termine o cancélalo");return}
+  if(!conjListo()){toast(conjFalta().replace(/^⚠ /,"")||"Falta elegir la otra profesional y su servicio");return}
+  const op=sel.medio==="tarjeta"?String(sel.op||"").trim():"";
+  if(sel.medio==="tarjeta"&&pointOn()&&!op){toast("Para cobrar en la máquina usa el botón Cobrar. Si ya cobraste aparte, escribe el N° de operación del voucher");return}
+  const now=new Date(),L=conjLineas();
+  if(S.admin&&sel.fecha&&sel.fecha<ymd(now)&&!sel.hora){toast("Indica la hora del cobro (la del voucher)");return}
+  const dup=op&&L.find(l=>S.regsDia.some(r=>r.operacion===op&&r.profId===l.pro&&r.estado!=="anulado"));
+  if(dup&&!sel.okOp){sel.okOp=true;toast("Ese voucher ya tiene un servicio de "+(proX(dup.pro)||{}).nombre+". Si es otro servicio suyo con el mismo voucher, toca Guardar de nuevo");return}
+  const tot=L.reduce((a,l)=>a+lineaVenta(l),0),tip=int(sel.propina),cid="cj"+now.getTime().toString(36)+Math.random().toString(36).slice(2,6);let rest=tip;
+  const P=L.map((l,i)=>{const pro=proX(l.pro),pr=i===L.length-1?rest:Math.round(tip*lineaVenta(l)/(tot||1));rest-=pr;
+    const x=Object.assign({},l,{fecha:sel.fecha||"",hora:sel.hora||"",medio:sel.medio,op,propina:String(pr),mp:{cobroConjunto:true,lineasConjunto:L.length,conjuntoId:cid},
+      nota:((l.nota||"")+" Cobro conjunto ("+L.length+" servicios, "+(CONJ_TXT[sel.medio]||"un pago")+")"+(tip?", propina repartida en proporción al servicio":"")+".").trim()});
+    return Object.assign({pro,citaId:l.citaId||"",clientaId:l.clientaId||""},armaRegistro(x,pro,now,null))});
+  S.saving=true;refreshPreview();const listos=[];let err=null;
+  const mandar=P.filter(x=>x.pro.otra),propias=P.filter(x=>!x.pro.otra);
+  try{for(const x of mandar){await mpApi("/registro-conjunto",{method:"POST",body:JSON.stringify({doc:x.doc})});listos.push(x)}
+    if(propias.length){const bt=S.db.batch(),col=S.db.collection("registros");
+      propias.forEach(x=>{if(x.docProd)bt.set(col.doc(),x.docProd);x.ref=col.doc();bt.set(x.ref,x.doc)});await bt.commit();listos.push(...propias)}}
+  catch(e){err=e;console.warn("cobro conjunto",e)}
+  for(const x of listos.filter(x=>x.ref)){
+    if(x.citaId){try{await S.db.doc("citas/"+x.citaId).update({estado:"atendida",registroId:x.ref.id,venta:x.doc.venta+(x.docProd?x.docProd.venta:0),modificado:now.toISOString()})}catch(e){console.warn(e)}}
+    if(x.clientaId){try{await S.db.doc("clientas/"+x.clientaId).update({ultimaVisita:x.doc.fecha});cliIdx(x.clientaId,{ultimaVisita:x.doc.fecha})}catch(e){console.warn(e)}}}
+  S.saving=false;
+  if(err&&!listos.length){const m=String(err.message||err);
+    if(mandar.length)toast(err.red?"Se cortó internet y no sabemos si quedó guardado. Pide a la administradora que mire en Día antes de reintentar":"No se guardó nada: "+m+". Pide a la administradora que registre el cobro conjunto");else fail(err);
+    render();return}
+  const falta=P.filter(x=>!listos.includes(x));
+  if(falta.length)S.conjPend={docs:((S.conjPend||{}).docs||[]).concat(falta.flatMap(x=>(x.docProd?[x.docProd]:[]).concat([x.doc]))),red:!!(err&&err.red)};
+  if(!falta.length)toast("Guardados los "+P.length+" servicios: "+P.map(x=>x.pro.nombre+" "+clp(lineaVenta0(x))).join(" y "));
+  S.combo=[];S.sel={pro:null,items:{},cobrado:null,manual:false,propina:"",medio:"tarjeta",op:"",nota:"",fecha:sel.fecha};render()}
+function lineaVenta0(x){return x.doc.venta+(x.docProd?x.docProd.venta:0)}
+/* Reintenta solo lo que no quedó guardado, con los mismos datos */
+async function conjReintentar(){const P=S.conjPend;if(!P||S.saving)return;S.saving=true;render();
+  try{while(P.docs.length){const d=P.docs[0];if((S.prosOtras||[]).some(p=>p.id===d.profId))await mpApi("/registro-conjunto",{method:"POST",body:JSON.stringify({doc:d})});else await S.db.collection("registros").add(d);P.docs.shift()}
+    S.conjPend=null;toast("Guardado: el cobro conjunto quedó completo")}
+  catch(e){P.red=!!e.red;console.warn(e);toast("Sigue sin guardarse: "+(e.message||e)+". Avísale a la administradora")}
+  S.saving=false;render()}
 async function guardar(){
   const sel=S.sel, pro=proX(sel.pro);
   const items=Object.entries(sel.items).map(([id,q])=>{const s=S.servs.find(x=>x.id===id);return s?{id,nombre:s.nombre,categoria:s.categoria||"",precioLista:Number(s.precio)||0,cantidad:q}:null}).filter(Boolean);
@@ -1433,17 +1514,7 @@ async function guardar(){
     try{const g=await S.db.doc("giftcards/"+code).get();if(!g.exists){toast("No existe una gift card con el código "+code);return}gc={id:code,...g.data()}}catch(e){toast("No se pudo revisar la gift card");return}
     if(gc.estado!=="vigente"){toast("La gift card "+code+" está "+gc.estado);return}{const v=gc.vence||(()=>{const d=new Date(String(gc.fechaVenta)+"T12:00:00");d.setDate(d.getDate()+30);return isNaN(d)?"":d.toISOString().slice(0,10)})();if(v&&ymd(now)>v&&!sel.okVence){sel.okVence=true;toast("La gift card "+code+" venció el "+v.split("-").reverse().join("/")+". Si igual la aceptas, toca Guardar de nuevo");return}}if((+gc.saldo||0)<venta){toast("Saldo insuficiente: a la gift card le quedan "+clp(gc.saldo));return}}
   if(pasada&&!sel.hora){toast("Indica la hora del cobro (la del voucher)");return}
-  const doc={fecha:pasada?sel.fecha:ymd(now),hora:pasada?sel.hora:now.toTimeString().slice(0,5),creado:now.toISOString(),atrasado:pasada,
-    profId:pro.id,profNombre:pro.nombre,modelo:pro.modelo||"",comisionPct:Number(pro.comision)||0,base:S.cfg.base==="bruto"?"bruto":"neto",
-    servicios:items,precioLista:lista,venta,propina:int(sel.propina),medio:sel.medio,operacion:sel.medio==="tarjeta"?sel.op.trim():"",nota:sel.nota.trim(),estado:"ok",
-    citaId:sel.citaId||"",clientaId:sel.clientaId||"",clientaNombre:sel.clientaNombre||"",giftcard:gc?gc.id:"",...(sel.mp||{})};
-  const esProd=x=>/producto/i.test(x.categoria||"");const pItems=items.filter(esProd);const pLista=pItems.reduce((a,x)=>a+x.precioLista*x.cantidad,0);
-  let docProd=null;
-  if(pItems.length&&!gc){
-    if(pItems.length===items.length){Object.assign(doc,{profId:"salon",profNombre:"Salón (venta de producto)",modelo:"producto",comisionPct:0})}
-    else if(pLista<venta){docProd=Object.assign({},doc,{profId:"salon",profNombre:"Salón (venta de producto)",modelo:"producto",comisionPct:0,servicios:pItems,precioLista:pLista,venta:pLista,propina:0,citaId:"",nota:("Producto vendido junto al servicio de "+pro.nombre+". "+doc.nota).trim()});
-      doc.servicios=items.filter(x=>!esProd(x));doc.precioLista=lista-pLista;doc.venta=venta-pLista}
-  }
+  const{doc,docProd}=armaRegistro(sel,pro,now,gc);
   if(pro.otra){S.saving=true;refreshPreview();
     try{const r=await mpApi("/registro-conjunto",{method:"POST",body:JSON.stringify({doc})});toast("Guardado: "+(r.profNombre||pro.nombre)+" (cobro conjunto)");
       const fk=S.sel.fecha;S.sel={pro:null,items:{},cobrado:null,manual:false,propina:"",medio:"tarjeta",op:"",nota:"",fecha:fk}}
